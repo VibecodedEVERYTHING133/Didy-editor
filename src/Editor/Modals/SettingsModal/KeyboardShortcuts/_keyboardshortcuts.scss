@@ -19,8 +19,10 @@
 
  @import 'Editor/_wickbrand.scss';
 
- $keyboard-shortcuts-modal-height : 350px;
- $action-column-width: 45%;
+ $action-column-width: 42%;
+ $row-border: rgba(255, 255, 255, 0.08);
+ $header-bg: rgba(0, 0, 0, 0.22);
+ $header-hover: rgba(0, 0, 0, 0.35);
 
 .keyboard-shortcuts-modal-button {
   height: 28px;
@@ -35,161 +37,210 @@
 }
 
 .keyboard-shortcuts-modal-key-cell {
-  justify-content: center; 
+  justify-content: center;
 }
 
 #keyboard-shortcuts-modal-title {
   font-size: 18px;
   color: $editor-modal-text-gray;
-  font-weight: bold; 
+  font-weight: bold;
   text-align: center;
 }
 
 .keyboard-shortcut-key {
   background: none;
   border: none;
-  margin: 1px; 
+  margin: 1px;
+  padding: 0;
+  color: inherit;
+  cursor: inherit;
 }
 
 #keyboard-shortcuts-modal-footer {
   position: absolute;
-  bottom: 18px; 
-  right: 18px; 
+  bottom: 16px;
+  right: 18px;
+  left: 18px;
   display: flex;
   flex-direction: row;
-  justify-content: right; 
-  margin-top:4px; 
-
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
 }
 
 .keyboard-shortcuts-footer-button-container {
   width: 80px;
-  margin-left: 8px; 
+  margin-left: 0;
 }
 
-#keyboard-shortcuts-modal-reset { 
-  margin-left: 0; 
+#keyboard-shortcuts-modal-reset {
+  margin-right: auto;
 }
 
-// Found on MDN at https://developer.mozilla.org/en-US/docs/Web/HTML/Element/kbd
+// Key chips — readable on both light and dark modal themes
 kbd {
-  background-color: #eee;
-  border-radius: 3px;
-  border: 1px solid #b4b4b4;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, .2), 0 2px 0 0 rgba(255, 255, 255, .7) inset;
-  color: #333;
+  background-color: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  color: #f2f2f2;
   display: inline-block;
-  font-size: .85em;
-  font-weight: 700;
-  line-height: 1;
-  padding: 2px 4px;
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 3px 6px;
   white-space: nowrap;
- }
+  font-family: inherit;
+}
 
- .keyboard-shortcuts-key-icon-container {
-  color: $editor-modal-text-gray; 
- }
+.keyboard-shortcuts-key-icon-container {
+  color: $editor-modal-text-gray;
+}
 
- #keyboard-shortcuts-body {
-   width: 100%;
-   height: 85%;
-   overflow: hidden;
- }
+#keyboard-shortcuts-body {
+  width: 100%;
+  height: calc(100% - 44px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
 
- .hotkey-action-column {
-   width: $action-column-width;
-   padding-left: 1.5em; 
-   color: $editor-modal-text-gray; 
- }
+.hotkey-action-column {
+  width: $action-column-width;
+  padding: 8px 10px 8px 1.25em;
+  color: $editor-modal-text-gray;
+  vertical-align: middle;
+}
 
- .hotkey-header-column {
+.hotkey-header-column {
   text-align: left;
   width: 100%;
   border: none;
-  font-size: 20px;
-  padding-left: .5em; 
-  background-color: $editor-popout-primary; 
-  font-weight: bold;
+  font-size: 14px;
+  padding: 9px 10px 9px 0.6em;
+  background-color: $header-bg;
+  font-weight: 600;
   vertical-align: middle;
   cursor: pointer;
- }
+  letter-spacing: 0.01em;
+  user-select: none;
+}
 
- .hotkey-header-column:hover {
-  background-color: $editor-popout-secondary; 
-  color: $editor-modal-text-highlight; 
- }
+.hotkey-header-column:hover {
+  background-color: $header-hover;
+  color: $editor-modal-text-highlight;
+}
 
- .hotkey-column {
-   width: calc(calc(100% - #{$action-column-width}) / 2);
- }
+.hotkey-column {
+  width: calc((100% - #{$action-column-width}) / 2);
+  padding: 6px 8px;
+  vertical-align: middle;
+  text-align: center;
+}
 
- .hotkey-column:hover {
-   cursor: pointer;
-   background-color: $editor-popout-secondary;
- }
+.hotkey-column:hover {
+  cursor: pointer;
+  background-color: rgba(255, 255, 255, 0.06);
+}
 
 .hotkey-column.header {
-  color: white;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
- .hotkey-column.header:hover {
-   cursor: default;
-   background-color: $editor-modal-gray;
- }
 
- .hotkey-column.editing {
-   background-color: $wick-yellow-light;
-   color: $wick-yellow-text;
- }
+.hotkey-column.header:hover {
+  cursor: default;
+  background-color: transparent;
+}
 
- .hotkey-column.edited {
-   background-color: $magenta-light;
-   color: black; 
- }
+.hotkey-column.editing {
+  background-color: $wick-yellow-light;
+  color: $wick-yellow-text;
+}
 
- tr {
-   width: 100%;
- }
+.hotkey-column.edited {
+  background-color: $magenta-light;
+  color: black;
+}
 
- thead {
-   color: $editor-popout-secondary-text;
- }
-
- table {
-   width: 100%;
- }
-
- .tableSection {
-   height: 100%;
-   width: 100%;
- }
-
- // Pulled from http://jsfiddle.net/venkateshwar/5KJka/1/
- table.tableSection {
-  display: table;
+tr {
   width: 100%;
 }
 
-table.tableSection thead, table.tableSection tbody {
-  float: left;
+thead {
+  color: $editor-popout-secondary-text;
+}
+
+table {
   width: 100%;
+  border-collapse: collapse;
+}
+
+.tableSection {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+table.tableSection {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+table.tableSection thead,
+table.tableSection tbody {
+  float: none;
+  width: 100%;
+  display: block;
+}
+
+table.tableSection thead {
+  flex: 0 0 auto;
+  border-bottom: 1px solid $row-border;
 }
 
 table.tableSection tbody {
-  overflow: auto;
-  height: 220px;
-  border-bottom: 1px solid black;
-  border-right: 1px solid black;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  border-bottom: 1px solid $row-border;
+  border-right: none;
 }
 
 table.tableSection tr {
   width: 100%;
   display: table;
+  table-layout: fixed;
   text-align: left;
-  border-bottom: 1px solid black; 
+  border-bottom: 1px solid $row-border;
+}
+
+table.tableSection tbody tr:last-child {
+  border-bottom: none;
 }
 
 td {
-  border-left: 1px solid black;
+  border-left: 1px solid $row-border;
 }
 
+td:first-child {
+  border-left: none;
+}
 
+// Slightly larger click target on category arrows
+.hotkey-header-column .wick-brand-arrow {
+  margin-right: 6px;
+  opacity: 0.85;
+}
