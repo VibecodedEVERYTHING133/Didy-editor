@@ -1,0 +1,79 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-editor
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore critical editor sources
+        run: |
+          set -e
+          BASE="https://raw.githubusercontent.com/VibecodedEVERYTHING133/Didy-editor/f37150a15b0060016794afaba11a0b2a470ef2f4"
+          if [ "$(wc -c < src/Editor/EditorCore.jsx)" -lt 1000 ]; then
+            curl -fsSL "$BASE/src/Editor/EditorCore.jsx" -o src/Editor/EditorCore.jsx
+          fi
+          if [ "$(wc -c < src/Editor/Panels/Inspector/Inspector.jsx)" -lt 1000 ]; then
+            curl -fsSL "$BASE/src/Editor/Panels/Inspector/Inspector.jsx" -o src/Editor/Panels/Inspector/Inspector.jsx
+          fi
+          test "$(wc -c < src/Editor/EditorCore.jsx)" -gt 10000
+          test "$(wc -c < src/Editor/Panels/Inspector/Inspector.jsx)" -gt 10000
+
+      - name: Wire visual easing curve picker
+        run: python3 scripts/wire-easing-picker.py
+
+      - name: SVG groups + video audio as clips
+        run: python3 scripts/wire-svg-video-clips.py
+
+      - name: Modern timeline + clip export
+        run: python3 scripts/wire-timeline-modern.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build editor + engine
+        run: npm run build-pages
+        env:
+          NODE_PATH: src
+          NODE_OPTIONS: --openssl-legacy-provider
+          CI: "false"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+      - name: Publish to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build
+          force_orphan: true
+          enable_jekyll: false
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
