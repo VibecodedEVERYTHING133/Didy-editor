@@ -1,0 +1,192 @@
+import React, { Component } from 'react';
+import {
+  renderSpriteSheetFiles,
+  downloadSpriteSheetFiles,
+} from '../../export/SpriteSheetExport';
+
+const FORMATS = [
+  { value: 'sparrow', label: 'Sparrow XML', detail: '.xml + .png' },
+  { value: 'packer', label: 'Packer', detail: '.txt + .png' },
+  { value: 'animate', label: 'Adobe Animate / FlxAnimate', detail: '.json + .png' },
+  { value: 'multi-sparrow', label: 'Multi-Sparrow', detail: 'Split XML + PNG pages' },
+];
+
+export default class SpriteSheetExport extends Component {
+  constructor(props) {
+    super(props);
+    const timeline = props.project && props.project.activeTimeline;
+    const frameCount = timeline && timeline.frames ? timeline.frames.length : 1;
+    this.state = {
+      frameCount: Math.max(1, frameCount),
+      selectionStart: 0,
+      selectionEnd: Math.max(0, frameCount - 1),
+      animationName: 'idle',
+      animations: [{ name: 'idle', prefix: 'idle', start: 0, end: Math.max(0, frameCount - 1), fps: 24, loop: false }],
+      format: 'sparrow',
+      padding: 2,
+      maxFramesPerPage: 256,
+      columns: 0,
+      exporting: false,
+      error: '',
+    };
+    this.dragging = false;
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.project !== this.props.project) {
+      const timeline = this.props.project && this.props.project.activeTimeline;
+      const count = Math.max(1, timeline && timeline.frames ? timeline.frames.length : 1);
+      this.setState({
+        frameCount: count,
+        selectionStart: 0,
+        selectionEnd: count - 1,
+        animations: [{ name: 'idle', prefix: 'idle', start: 0, end: count - 1, fps: 24, loop: false }],
+      });
+    }
+  }
+
+  selectFrame = (index) => {
+    if (!this.dragging) {
+      this.setState({ selectionStart: index, selectionEnd: index });
+    } else {
+      this.setState((state) => ({
+        selectionStart: Math.min(state.selectionStart, index),
+        selectionEnd: Math.max(state.selectionStart, index),
+      }));
+    }
+  };
+
+  beginSelection = (index) => {
+    this.dragging = true;
+    this.setState({ selectionStart: index, selectionEnd: index });
+  };
+
+  endSelection = () => { this.dragging = false; };
+
+  addAnimation = () => {
+    const name = this.state.animationName.trim();
+    if (!name) return;
+    const animation = {
+      name,
+      prefix: name,
+      start: this.state.selectionStart,
+      end: this.state.selectionEnd,
+      fps: Number(this.props.project.framerate) || 24,
+      loop: false,
+    };
+    this.setState((state) => ({
+      animations: state.animations.concat(animation),
+      animationName: '',
+    }));
+  };
+
+  updateAnimation = (index, key, value) => {
+    this.setState((state) => ({
+      animations: state.animations.map((item, i) => i === index ? { ...item, [key]: value } : item),
+    }));
+  };
+
+  removeAnimation = (index) => {
+    this.setState((state) => ({
+      animations: state.animations.filter((item, i) => i !== index),
+    }));
+  };
+
+  export = () => {
+    const { project } = this.props;
+    if (!project || typeof project.generateImageSequence !== 'function') {
+      this.setState({ error: 'This project cannot render an image sequence.' });
+      return;
+    }
+    if (!this.state.animations.length) {
+      this.setState({ error: 'Add at least one named animation before exporting.' });
+      return;
+    }
+
+    this.setState({ exporting: true, error: '' });
+    project.generateImageSequence({
+      width: project.width,
+      height: project.height,
+      onProgress: () => {},
+      onFinish: async (renderedFrames) => {
+        try {
+          const files = await renderSpriteSheetFiles({
+            frames: renderedFrames,
+            animations: this.state.animations,
+            width: project.width,
+            height: project.height,
+            format: this.state.format,
+            name: project.name || 'spritesheet',
+            padding: Number(this.state.padding),
+            maxFramesPerPage: this.state.format === 'multi-sparrow'
+              ? Number(this.state.maxFramesPerPage) : renderedFrames.length,
+            columns: Number(this.state.columns) || undefined,
+            frameRate: Number(project.framerate) || 24,
+          });
+          downloadSpriteSheetFiles(files);
+          this.setState({ exporting: false });
+        } catch (error) {
+          this.setState({ exporting: false, error: error.message || 'Sprite sheet export failed.' });
+        }
+      },
+    });
+  };
+
+  render() {
+    const { frameCount, selectionStart, selectionEnd } = this.state;
+    return (
+      <section className="didy-sprite-export">
+        <h3>FNF Sprite Sheet Export</h3>
+        <p>Select a frame range, name the animation, then add it to the export list.</p>
+        <div className="didy-frame-ruler" onMouseLeave={this.endSelection} onMouseUp={this.endSelection}>
+          {Array.from({ length: frameCount }, (_, index) => (
+            <button
+              type="button"
+              key={index}
+              className={index >= selectionStart && index <= selectionEnd ? 'selected' : ''}
+              title={'Frame ' + (index + 1)}
+              onMouseDown={() => this.beginSelection(index)}
+              onMouseEnter={() => { if (this.dragging) this.selectFrame(index); }}
+              onClick={() => this.selectFrame(index)}
+            >{index + 1}</button>
+          ))}
+        </div>
+        <div className="didy-animation-editor">
+          <label>
+            Animation name
+            <input value={this.state.animationName} onChange={(event) => this.setState({ animationName: event.target.value })} placeholder="idle" />
+          </label>
+          <span>Frames {selectionStart + 1}–{selectionEnd + 1}</span>
+          <button type="button" onClick={this.addAnimation}>Add animation</button>
+        </div>
+        <div className="didy-animation-list">
+          {this.state.animations.map((animation, index) => (
+            <div className="didy-animation-row" key={index}>
+              <input aria-label="Animation name" value={animation.name} onChange={(event) => this.updateAnimation(index, 'name', event.target.value)} />
+              <input aria-label="Prefix" value={animation.prefix} onChange={(event) => this.updateAnimation(index, 'prefix', event.target.value)} />
+              <span>{animation.start + 1}–{animation.end + 1}</span>
+              <label>FPS <input type="number" min="1" max="120" value={animation.fps} onChange={(event) => this.updateAnimation(index, 'fps', Number(event.target.value))} /></label>
+              <label><input type="checkbox" checked={animation.loop} onChange={(event) => this.updateAnimation(index, 'loop', event.target.checked)} /> Loop</label>
+              <button type="button" onClick={() => this.removeAnimation(index)}>Remove</button>
+            </div>
+          ))}
+        </div>
+        <div className="didy-sprite-settings">
+          <label>Format
+            <select value={this.state.format} onChange={(event) => this.setState({ format: event.target.value })}>
+              {FORMATS.map((format) => <option key={format.value} value={format.value}>{format.label} ({format.detail})</option>)}
+            </select>
+          </label>
+          <label>Padding <input type="number" min="0" max="64" value={this.state.padding} onChange={(event) => this.setState({ padding: event.target.value })} /></label>
+          {this.state.format === 'multi-sparrow' && (
+            <label>Frames per atlas <input type="number" min="1" max="2048" value={this.state.maxFramesPerPage} onChange={(event) => this.setState({ maxFramesPerPage: event.target.value })} /></label>
+          )}
+        </div>
+        {this.state.error && <p role="alert" className="didy-sprite-error">{this.state.error}</p>}
+        <button type="button" disabled={this.state.exporting} onClick={this.export}>
+          {this.state.exporting ? 'Rendering frames…' : 'Export Sprite Sheet'}
+        </button>
+      </section>
+    );
+  }
+}
