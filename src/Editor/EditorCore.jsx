@@ -948,7 +948,13 @@ class EditorCore extends Component {
     }
 
     let createCallback = (asset) => {
-      if (options.create) this.createImageFromAsset(asset.uuid, options.location.x || 0, options.location.y || 0);
+      if (!asset) return;
+      if (options.create) {
+        this.createImageFromAsset(asset.uuid, options.location.x || 0, options.location.y || 0);
+      } else if (asset instanceof window.Wick.SVGAsset) {
+        // Imported through the file picker: drop SVGs straight onto the canvas so the result is visible.
+        this.createImageFromAsset(asset.uuid, this.project.width / 2, this.project.height / 2, true);
+      }
     }
 
     // Add all successfully uploaded assets
@@ -975,7 +981,11 @@ class EditorCore extends Component {
                 this.project.addAsset(clipAsset);
                 this.projectDidChange({ actionName: "Add Asset" });
                 this.updateToast(videoToastID, {type: 'success', text: 'Imported ' + videoFile.name});
-                if (options.create) this.createImageFromAsset(clipAsset.uuid, options.location.x || 0, options.location.y || 0);
+                if (options.create) {
+                  this.createImageFromAsset(clipAsset.uuid, options.location.x || 0, options.location.y || 0);
+                } else {
+                  this.createImageFromAsset(clipAsset.uuid, this.project.width / 2, this.project.height / 2, true);
+                }
 
                 // Pull the audio track out as a sound asset
                 VideoImport.extractAudioFile(videoFile, (audioFile) => {
@@ -986,11 +996,7 @@ class EditorCore extends Component {
                     this.project.importFile(audioFile, (soundAsset) => {
                         if (!soundAsset) return;
                         this.projectDidChange({ actionName: "Import Video Audio" });
-                        if (options.create) {
-                            this.addSoundToActiveFrame(soundAsset);
-                        } else {
-                            this.toast('Video audio added to your library. Drag it onto the timeline to play it.', 'info');
-                        }
+                        this.addSoundToActiveFrame(soundAsset);
                     });
                 });
             },

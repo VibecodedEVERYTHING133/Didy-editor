@@ -1180,6 +1180,7 @@ class Editor extends EditorCore {
                   <ReflexElement {...this.resizeProps}>
                     <DockedPanel showOverlay={this.state.previewPlaying}>
                       <Inspector
+                        projectDidChange={this.projectDidChange}
                         getToolSetting={this.getToolSetting}
                         setToolSetting={this.setToolSetting}
                         getSelectionType={this.getSelectionType}

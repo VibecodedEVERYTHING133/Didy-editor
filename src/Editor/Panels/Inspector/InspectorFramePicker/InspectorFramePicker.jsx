@@ -16,11 +16,12 @@ class InspectorFramePicker extends Component {
             showFramePicker: false
         };
         this.project = this.props.project;
-        this.getActive = this.props.getActive;
-        this.onChange = this.props.onChange;
     }
+    get getActive() { return this.props.getActive; }
+    get onChange() { return this.props.onChange; }
     fetchSVGs() {
-        let selectClip = this.project.selection.getSelectedObject();
+        let selectClip = this.props.clip || this.project.selection.getSelectedObject();
+        if (!selectClip || !selectClip.timeline) return [];
         let layers = selectClip.timeline.layers;
         let visibleLayers = layers.filter(layer => !layer.hidden);
         visibleLayers.reverse();

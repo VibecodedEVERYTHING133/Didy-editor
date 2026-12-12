@@ -21,6 +21,7 @@ import React, { Component } from 'react';
 
 import './_editorsettings.scss';
 import WickInput from 'Editor/Util/WickInput/WickInput';
+import { DEFAULT_THEME, applyTheme, loadTheme, saveTheme, resetTheme } from 'Editor/theme';
 
 import iconBackwards from 'resources/timeline-icons/backwards.svg';
 import iconForwards from 'resources/timeline-icons/forwards.svg';
@@ -30,8 +31,46 @@ class EditorSettings extends Component {
     super();
 
     this.state = {
-
+      theme: loadTheme(),
     }
+  }
+
+  setThemeColor = (key, value) => {
+    let theme = Object.assign({}, this.state.theme, {[key]: value});
+    this.setState({theme});
+    applyTheme(theme);
+    saveTheme(theme);
+  }
+
+  resetTheme = () => {
+    resetTheme();
+    this.setState({theme: Object.assign({}, DEFAULT_THEME)});
+  }
+
+  renderThemeSettings = () => {
+    const rows = [
+      ['primary', 'Panels'],
+      ['secondary', 'Secondary panels'],
+      ['modal', 'Popups'],
+      ['text', 'Text'],
+      ['accent', 'Accent / buttons'],
+    ];
+    return (
+      <div className="editor-settings-group">
+        <div className="editor-settings-group-title">Interface Colors</div>
+        {rows.map(([key, label]) => (
+          <div className="editor-settings-row" key={key}>
+            <label htmlFor={'theme-color-' + key}>{label}:</label>
+            <input type="color" id={'theme-color-' + key}
+              value={this.state.theme[key]}
+              onChange={(e) => this.setThemeColor(key, e.target.value)} />
+          </div>
+        ))}
+        <div className="editor-settings-row">
+          <button onClick={this.resetTheme}>Reset to default</button>
+        </div>
+      </div>
+    );
   }
 
   render () {
@@ -85,6 +124,7 @@ class EditorSettings extends Component {
 
     return (
       <div className="editor-settings-modal-body">
+        {this.renderThemeSettings()}
         <div className="editor-settings-group">
           <label htmlFor="onion-skin-style" className="editor-settings-group-title">Onion Skinning</label>
             Style:

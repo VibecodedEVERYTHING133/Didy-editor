@@ -23,6 +23,9 @@ import './index.css';
 import Editor from './Editor/Editor';
 import * as serviceWorker from './serviceWorker';
 import initializeDefaultFileHandlers from './files/filehandler';
+import { applyTheme, loadTheme } from './Editor/theme';
+
+applyTheme(loadTheme());
 
 // Creates file handlers in the window.
 initializeDefaultFileHandlers();

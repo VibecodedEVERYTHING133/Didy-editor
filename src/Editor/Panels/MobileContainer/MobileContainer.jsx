@@ -71,6 +71,7 @@ class MobileContainer extends Component {
         return(
             <Fragment>
                 <MobileInspector 
+                    projectDidChange={props.projectDidChange}
                     getToolSetting={props.getToolSetting}
                     setToolSetting={props.setToolSetting}
                     getSelectionType={props.getSelectionType}

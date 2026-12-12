@@ -20,10 +20,10 @@
 // Define Color Scheme
 
 // Spring 2019 color scheme
-$editor-primary: #303030;
-$editor-primary-text: white; //#AFAFAF;
+$editor-primary: var(--ed-primary, #303030);
+$editor-primary-text: var(--ed-text, white); //#AFAFAF;
 $editor-primary-property-text: $editor-primary-text;
-$editor-primary-outline: #191919;
+$editor-primary-outline: var(--ed-outline, #191919);
 
 $editor-text-input-background: #4F4F4F;
 $editor-text-input-text: #000000;
@@ -31,22 +31,22 @@ $editor-text-input-text: #000000;
 $editor-menubar-project-text: #FFFFFF; //#DADADA;
 $editor-menubar-option-text: #E0E0E0; //#BABABA;
 
-$editor-secondary: #3B3B3B;
+$editor-secondary: var(--ed-secondary, #3B3B3B);
 $editor-secondary-text: #BDBDBD; //#797979;
 
-$editor-tertiary: #4A4A4A;
+$editor-tertiary: var(--ed-tertiary, #4A4A4A);
 
-$editor-modal-dark: #1E1E1E;
-$editor-modal-gray: #383434; //#3D3B3B;
+$editor-modal-dark: var(--ed-modal-dark, #1E1E1E);
+$editor-modal-gray: var(--ed-modal-gray, #383434); //#3D3B3B;
 $editor-modal-gray-secondary: #525252;
 
 $editor-modal-text-white: #FFFFFF;
 $editor-modal-text-gray: #E6E6E6;
 $editor-modal-text-dark: #a6a6a6;
-$editor-modal-text-highlight: #1EE29A;
+$editor-modal-text-highlight: var(--ed-accent, #1EE29A);
 
-$editor-green-highlight: #1EE29A;
-$editor-green-highlight-dark: #19C284;
+$editor-green-highlight: var(--ed-accent, #1EE29A);
+$editor-green-highlight-dark: var(--ed-accent-dark, #19C284);
 
 $editor-canvas-border: #6A6A6A;
 
@@ -68,9 +68,10 @@ $heather-grey-light: #F9F9F9;
 $heather-grey-dark: #EAEAEA;
 $heather-grey-text: black;
 
-$wick-green: #1EE29A;
-$wick-green-light: #29F1A3;
-$wick-green-dark: #01C094;
+$wick-green: var(--ed-accent, #1EE29A);
+$wick-green-light: var(--ed-accent-light, #29F1A3);
+$wick-green-dark-static: #01C094;
+$wick-green-dark: var(--ed-accent-dark, #01C094);
 $wick-green-text: $editor-primary;
 
 $sleepy-sky: #B4ECE6;
@@ -298,12 +299,12 @@ a:hover {
   color: #000;
 }
 .btn-wick-accept:hover {
-  background: darken($wick-green-dark, 7.5%);
-  border: darken($wick-green-dark, 7.5%);
+  background: darken($wick-green-dark-static, 7.5%);
+  border: darken($wick-green-dark-static, 7.5%);
 }
 .btn-wick-accept:active {
-  background: darken($wick-green-dark, 12.5%);
-  border: darken($wick-green-dark, 12.5%);
+  background: darken($wick-green-dark-static, 12.5%);
+  border: darken($wick-green-dark-static, 12.5%);
 }
 // define interface element properties
 $splitter-size: calc(#{$editor-outline-padding} / 2);

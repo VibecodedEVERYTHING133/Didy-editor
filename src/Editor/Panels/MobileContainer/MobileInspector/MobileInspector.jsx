@@ -27,6 +27,7 @@ import MobileInspectorTextInput from './MobileInspectorRow/MobileInspectorRowTyp
 import MobileInspectorNumericInput from './MobileInspectorRow/MobileInspectorRowTypes/MobileInspectorNumericInput';
 import MobileInspectorDualNumericInput from './MobileInspectorRow/MobileInspectorRowTypes/MobileInspectorDualNumericInput';
 import MobileInspectorSelector from './MobileInspectorRow/MobileInspectorRowTypes/MobileInspectorSelector';
+import InspectorFramePicker from '../../Inspector/InspectorFramePicker/InspectorFramePicker';
 import InspectorActionButton from '../../Inspector/InspectorActionButton/InspectorActionButton';
 import InspectorImagePreview from '../../Inspector/InspectorPreview/InspectorPreviewTypes/InspectorImagePreview';
 import InspectorSoundPreview from '../../Inspector/InspectorPreview/InspectorPreviewTypes/InspectorSoundPreview';
@@ -657,6 +658,35 @@ class MobileInspector extends Component {
     )
   }
 
+  renderClipFramePicker = () => {
+    return (
+      <InspectorFramePicker
+        project={this.props.project}
+        isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
+        getActive={() => this.getSelectionAttribute('singleFrameNumber')}
+        onChange={(val) => { this.setSelectionAttribute('animationType', 'single'); this.setSelectionAttribute('singleFrameNumber', val); }} />
+    );
+  }
+
+  renderFrameClipPicker = () => {
+    let frame = this.props.project && this.props.project.selection.getSelectedObject();
+    let clip = frame && frame.clips && frame.clips.slice().sort((a, b) => b.timeline.length - a.timeline.length)[0]; // clip with the most poses
+    if (!clip) return null;
+    return (
+      <InspectorFramePicker
+        key={frame.uuid}
+        project={this.props.project}
+        clip={clip}
+        isSingleFrame={true}
+        getActive={() => clip.singleFrameNumber}
+        onChange={(val) => {
+          clip.animationType = 'single';
+          clip.singleFrameNumber = val;
+          if (this.props.projectDidChange) this.props.projectDidChange({actionName: 'Pick Clip Frame'});
+        }} />
+    );
+  }
+
   renderAnimationType = () => {
     return (
       <div className="mobile-inspector-item">
@@ -734,6 +764,7 @@ class MobileInspector extends Component {
   renderFrame = () => {
     return (
       <div className="inspector-content">
+        {this.renderFrameClipPicker()}
         {/* {this.renderIdentifier()} */}
         {this.renderFrameLength()}
         {this.renderSoundContent()}
@@ -771,6 +802,7 @@ class MobileInspector extends Component {
   renderAnimationSetting = () => {
     return (
       <div className="inspector-content">
+        {this.renderClipFramePicker()}
         {this.renderAnimationType()}
       </div>
     );

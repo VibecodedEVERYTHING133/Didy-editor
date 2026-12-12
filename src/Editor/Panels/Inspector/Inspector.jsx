@@ -705,9 +705,33 @@ class Inspector extends Component {
   /**
    * Renders the inspector view for all properties of a frame.
    */
+  /**
+   * Frame Picker for a timeline frame: lets you choose which pose/frame of the clip
+   * inside this timeline frame is shown (handy for lip-sync style work).
+   */
+  renderFrameClipPicker = () => {
+    let frame = this.props.project.selection.getSelectedObject();
+    let clip = frame && frame.clips && frame.clips.slice().sort((a, b) => b.timeline.length - a.timeline.length)[0]; // clip with the most poses
+    if (!clip) return null;
+    return (
+      <InspectorFramePicker
+        key={frame.uuid}
+        project={this.props.project}
+        clip={clip}
+        isSingleFrame={true}
+        getActive={() => clip.singleFrameNumber}
+        onChange={(val) => {
+          clip.animationType = 'single';
+          clip.singleFrameNumber = val;
+          if (this.props.projectDidChange) this.props.projectDidChange({actionName: 'Pick Clip Frame'});
+        }} />
+    );
+  }
+
   renderFrame = () => {
     return (
         <div className="inspector-content">
+          {this.renderFrameClipPicker()}
           {this.renderIdentifier()}
           {this.renderFrameLength()}
           {this.renderSoundContent()}
@@ -806,7 +830,7 @@ class Inspector extends Component {
           project={this.props.project}
           isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
           getActive={() => this.getSelectionAttribute('singleFrameNumber')}
-          onChange={(val) => this.setSelectionAttribute('singleFrameNumber', val)} />
+          onChange={(val) => { this.setSelectionAttribute('animationType', 'single'); this.setSelectionAttribute('singleFrameNumber', val); }} />
         {this.renderIdentifier()}
         {this.renderSelectionTransformProperties()}
       </div>
