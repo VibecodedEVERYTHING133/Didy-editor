@@ -45,6 +45,9 @@ jobs:
       - name: Clip export tab + modern layers
         run: python3 scripts/wire-clip-tab.py
 
+      - name: Property tracks on active layer
+        run: python3 scripts/wire-property-tracks.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: 18
