@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Modern timeline keyframes (toggle classic/modern) + export selected clip as .wickobj"""
+"""Modern timeline keyframes (toggle) + export selected clip (wired through ModalHandler)."""
 from pathlib import Path
-import re
 
 ge = Path('engine/src/gui/GUIElement.js')
 if ge.exists():
@@ -10,7 +9,7 @@ if ge.exists():
         marker = "Wick.GUIElement.TWEEN_ARROW_STROKE_COLOR = '#8E8E8E';"
         add = marker + """
 
-// --- Didy timeline style (classic diamonds vs modern keyframe cells) ---
+// --- Didy timeline style (classic vs modern) ---
 Wick.GUIElement.getTimelineStyle = function () {
     try {
         var s = localStorage.getItem('didy-timeline-style');
@@ -18,27 +17,44 @@ Wick.GUIElement.getTimelineStyle = function () {
     } catch (e) {}
     return 'modern';
 };
-Wick.GUIElement.MODERN_FRAME_FILL = '#3a3a3e';
-Wick.GUIElement.MODERN_FRAME_EMPTY_FILL = 'rgba(50,50,54,0.85)';
+Wick.GUIElement.MODERN_FRAME_FILL = '#2b2b30';
+Wick.GUIElement.MODERN_FRAME_EMPTY_FILL = 'rgba(40,40,46,0.9)';
 Wick.GUIElement.MODERN_FRAME_SELECTED = '#f0a030';
-Wick.GUIElement.MODERN_FRAME_BORDER = 'rgba(255,255,255,0.12)';
+Wick.GUIElement.MODERN_FRAME_BORDER = 'rgba(255,255,255,0.18)';
 Wick.GUIElement.MODERN_TWEEN_FILL = '#f0a030';
 Wick.GUIElement.MODERN_TWEEN_HOVER = '#ffc45a';
 Wick.GUIElement.MODERN_CONTENT_DOT = '#f0a030';
 """
         if marker in t:
-            t = t.replace(marker, add)
-            ge.write_text(t)
-            print('GUIElement: timeline style helper')
+            ge.write_text(t.replace(marker, add))
+            print('GUIElement: style helper')
         else:
             print('WARNING: GUIElement marker missing')
     else:
-        print('GUIElement already has getTimelineStyle')
+        print('GUIElement ok')
 
 fr = Path('engine/src/gui/Frame.js')
 if fr.exists():
     t = fr.read_text()
-    if 'getTimelineStyle' not in t:
+    if 'MODERN_FRAME_FILL' in t or 'getTimelineStyle' in t:
+        if "ctx.roundRect(0.5, 0.5, widthPx - 1, heightPx - 1, 6);" in t:
+            t = t.replace(
+                "ctx.roundRect(0.5, 0.5, widthPx - 1, heightPx - 1, 6);\n            ctx.fill();\n            ctx.lineWidth = 1;\n            ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_BORDER || 'rgba(255,255,255,0.12)';\n            ctx.stroke();",
+                """ctx.roundRect(1, 1, widthPx - 2, heightPx - 2, 7);
+            ctx.fill();
+            ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_SELECTED || '#f0a030';
+            ctx.fillRect(1, 1, 4, heightPx - 2);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_BORDER || 'rgba(255,255,255,0.18)';
+            ctx.beginPath();
+            ctx.roundRect(1, 1, widthPx - 2, heightPx - 2, 7);
+            ctx.stroke();"""
+            )
+            fr.write_text(t)
+            print('Frame.js: stronger modern look')
+        else:
+            print('Frame.js modern present')
+    else:
         old = """        if(this.model.contentful || this.model.tweens.length > 0 || this.model.sound) {
             ctx.fillStyle = Wick.GUIElement.FRAME_CONTENTFUL_FILL_COLOR;
         } else {
@@ -62,24 +78,28 @@ if fr.exists():
         new = """        var modern = (typeof Wick.GUIElement.getTimelineStyle === 'function' && Wick.GUIElement.getTimelineStyle() === 'modern');
         if (modern) {
             if(this.model.contentful || this.model.tweens.length > 0 || this.model.sound) {
-                ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_FILL || '#3a3a3e';
+                ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_FILL || '#2b2b30';
             } else {
-                ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_EMPTY_FILL || 'rgba(50,50,54,0.85)';
+                ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_EMPTY_FILL || 'rgba(40,40,46,0.9)';
             }
             ctx.beginPath();
-            ctx.roundRect(0.5, 0.5, widthPx - 1, heightPx - 1, 6);
+            ctx.roundRect(1, 1, widthPx - 2, heightPx - 2, 7);
             ctx.fill();
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_BORDER || 'rgba(255,255,255,0.12)';
+            ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_SELECTED || '#f0a030';
+            ctx.fillRect(1, 1, 4, heightPx - 2);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_BORDER || 'rgba(255,255,255,0.18)';
+            ctx.beginPath();
+            ctx.roundRect(1, 1, widthPx - 2, heightPx - 2, 7);
             ctx.stroke();
             if(!edge && (this.mouseState === 'over' || this.mouseState === 'down')) {
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 2.5;
                 ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_SELECTED || '#f0a030';
                 ctx.stroke();
             }
             if (this.model.isSelected) {
                 ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_SELECTED || '#f0a030';
-                ctx.lineWidth = 2.5;
+                ctx.lineWidth = 3;
                 ctx.stroke();
             }
         } else {
@@ -93,7 +113,7 @@ if fr.exists():
             ctx.fill();
             if(!edge && this.mouseState === 'over' || this.mouseState === 'down') {
                 ctx.lineWidth = 3;
-                ctx.strokeStyle = Wick.GUIElement.FRAME_HOVERED_OVER;
+               ctx.strokeStyle = Wick.GUIElement.FRAME_HOVERED_OVER;
                 ctx.stroke();
             }
             if (this.model.isSelected) {
@@ -103,18 +123,10 @@ if fr.exists():
             }
         }"""
         if old in t:
-            t = t.replace(old, new)
-            t = t.replace(
-                "ctx.fillStyle = Wick.GUIElement.FRAME_CONTENT_DOT_COLOR;",
-                "ctx.fillStyle = (typeof Wick.GUIElement.getTimelineStyle === 'function' && Wick.GUIElement.getTimelineStyle() === 'modern')\n                ? (Wick.GUIElement.MODERN_CONTENT_DOT || '#f0a030')\n                : Wick.GUIElement.FRAME_CONTENT_DOT_COLOR;",
-                1,
-            )
-            fr.write_text(t)
-            print('Frame.js: modern cells')
+            fr.write_text(t.replace(old, new))
+            print('Frame.js: injected modern')
         else:
-            print('WARNING: Frame.js block not found')
-    else:
-        print('Frame.js already modern-aware')
+            print('WARNING: Frame.js block missing')
 
 tw = Path('engine/src/gui/Tween.js')
 if tw.exists():
@@ -171,7 +183,6 @@ if tw.exists():
                 ctx.roundRect(-r, -r, r*2, r*2, 3);
                 ctx.fill();
             ctx.restore();
-
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, -30, 30, 60);
@@ -188,13 +199,12 @@ if tw.exists():
             ctx.restore();
         }"""
         if old in t:
-            t = t.replace(old, new)
-            tw.write_text(t)
-            print('Tween.js: modern diamonds')
+            tw.write_text(t.replace(old, new))
+            print('Tween.js modern')
         else:
-            print('WARNING: Tween.js block not found')
+            print('WARNING: Tween.js block missing')
     else:
-        print('Tween.js already modern-aware')
+        print('Tween.js ok')
 
 es = Path('src/Editor/Modals/SettingsModal/EditorSettings/EditorSettings.jsx')
 if es.exists():
@@ -238,9 +248,8 @@ function saveTimelineStyle(s) {
     saveTimelineStyle(style);
     this.setState({ timelineStyle: style });
     try {
-      if (this.props.projectDidChange) {
-        this.props.projectDidChange({ actionName: 'Change Timeline Style' });
-      }
+      if (window.project && window.project.guiElement) window.project.guiElement.draw();
+      if (this.props.projectDidChange) this.props.projectDidChange({ actionName: 'Change Timeline Style' });
     } catch (e) {}
   }
 
@@ -272,60 +281,116 @@ function saveTimelineStyle(s) {
             </button>
           </div>
           <div style={{fontSize:11, opacity:0.7, marginTop:6}}>
-            Modern: dark cells + orange keyframes. Classic: original Wick look.
+            Modern: dark cells, orange bar + keyframes. Classic: original Wick look.
           </div>
         </div>
 """
         if '{this.renderThemeSettings()}' in t:
             t = t.replace('{this.renderThemeSettings()}', '{this.renderThemeSettings()}' + insert)
-        elif 'this.renderThemeSettings()' in t:
-            t = t.replace('this.renderThemeSettings()', 'this.renderThemeSettings()' + insert)
         else:
             close = t.rfind('</div>')
             if close > 0:
                 t = t[:close] + insert + t[close:]
         es.write_text(t)
-        print('EditorSettings: timeline style toggle')
+        print('EditorSettings: toggle')
     else:
-        print('EditorSettings already has timeline style')
+        if 'window.project.guiElement' not in t and 'setTimelineStyle' in t:
+            t = t.replace(
+                "this.setState({ timelineStyle: style });\n    try {\n      if (this.props.projectDidChange) {\n        this.props.projectDidChange({ actionName: 'Change Timeline Style' });\n      }",
+                "this.setState({ timelineStyle: style });\n    try {\n      if (window.project && window.project.guiElement) window.project.guiElement.draw();\n      if (this.props.projectDidChange) {\n        this.props.projectDidChange({ actionName: 'Change Timeline Style' });\n      }",
+            )
+            es.write_text(t)
+            print('EditorSettings: force redraw')
+        else:
+            print('EditorSettings ok')
 
 eo = Path('src/Editor/Modals/ExportOptions/ExportOptions.jsx')
 if eo.exists():
     t = eo.read_text()
-    if 'exportSelectedClipAsFile' not in t and "type === 'CLIP'" not in t:
-        if "if (type === 'GIF') {" in t:
-            t = t.replace(
-                "if (type === 'GIF') {",
-                """if (type === 'CLIP' || type === 'WICKOBJ') {
+    if "type === 'CLIP'" not in t:
+        t = t.replace(
+            "if (type === 'GIF') {",
+            """if (type === 'CLIP' || type === 'WICKOBJ') {
       if (this.props.exportSelectedClipAsFile) {
         this.props.exportSelectedClipAsFile(this.state.name);
         this.props.toggle();
+      } else if (window.editor && window.editor.exportSelectedClipAsFile) {
+        window.editor.exportSelectedClipAsFile(this.state.name);
+        this.props.toggle();
       }
     } else if (type === 'GIF') {""",
-            )
-        insert_btn = """
-          <div style={{marginTop: 12, padding: 10, border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8}}>
-            <div style={{fontWeight: 700, marginBottom: 6}}>Clip file</div>
-            <div style={{fontSize: 12, opacity: 0.75, marginBottom: 8}}>
-              Export the selected clip as a .wickobj file (re-importable).
-            </div>
-            <button type=\"button\"
-              onClick={() => this.createAndToggle('CLIP')}
-              style={{padding:'8px 14px', borderRadius:6, border:'none', background:'#f0a030', color:'#111', fontWeight:700, cursor:'pointer'}}>
-              Export Selected Clip
-            </button>
+        )
+    if 'Export Selected Clip' not in t:
+        clip_block = """
+        <div className={classNames(\"export-info-item\", this.props.isMobile && \"mobile\")} style={{marginTop: 8}}>
+          <ObjectInfo
+            className=\"export-object-info\"
+            title=\"Selected Clip\"
+            rows={[
+              { text: \"Exports one clip\", icon: \"check\" },
+              { text: \"Saves a .wickobj file\", icon: \"check\" },
+              { text: \"Select a clip first\", icon: \"check\" }
+            ]}>
+          </ObjectInfo>
+          <div className=\"export-modal-button-container\">
+            <ActionButton
+              color='gray-green'
+              action={() => { this.createAndToggle(\"CLIP\") }}
+              text=\"Export Selected Clip\"
+            />
           </div>
+        </div>
 """
-        if '</TabbedInterface>' in t:
-            t = t.replace('</TabbedInterface>', insert_btn + '</TabbedInterface>')
+        if '{this.renderVideoObject()}' in t:
+            t = t.replace('{this.renderVideoObject()}', '{this.renderVideoObject()}\n          ' + clip_block)
+        elif '{this.renderGifObject()}' in t:
+            t = t.replace('{this.renderGifObject()}', '{this.renderGifObject()}\n          ' + clip_block)
         else:
-            idx = t.rfind('</div>')
-            if idx > 0:
-                t = t[:idx] + insert_btn + t[idx:]
-        eo.write_text(t)
-        print('ExportOptions: clip export button')
+            t = t.replace('</TabbedInterface>', clip_block + '</TabbedInterface>', 1)
+    if "window.editor && window.editor.exportSelectedClipAsFile" not in t and "type === 'CLIP'" in t:
+        t = t.replace(
+            """if (this.props.exportSelectedClipAsFile) {
+        this.props.exportSelectedClipAsFile(this.state.name);
+        this.props.toggle();
+      }""",
+            """if (this.props.exportSelectedClipAsFile) {
+        this.props.exportSelectedClipAsFile(this.state.name);
+        this.props.toggle();
+      } else if (window.editor && window.editor.exportSelectedClipAsFile) {
+        window.editor.exportSelectedClipAsFile(this.state.name);
+        this.props.toggle();
+      }""",
+        )
+    eo.write_text(t)
+    print('ExportOptions: clip export UI')
+
+mh = Path('src/Editor/Modals/ModalHandler/ModalHandler.jsx')
+if mh.exists():
+    t = mh.read_text()
+    if 'exportSelectedClipAsFile' not in t:
+        t = t.replace(
+            "exportProjectAsImageSVG={this.props.exportProjectAsImageSVG}",
+            "exportProjectAsImageSVG={this.props.exportProjectAsImageSVG}\n          exportSelectedClipAsFile={this.props.exportSelectedClipAsFile}",
+        )
+        mh.write_text(t)
+        print('ModalHandler: prop')
     else:
-        print('ExportOptions already has clip export')
+        print('ModalHandler ok')
+
+ew = Path('src/Editor/EditorWrapper.jsx')
+if ew.exists():
+    t = ew.read_text()
+    if 'exportSelectedClipAsFile' not in t:
+        t = t.replace(
+            'exportProjectAsImageSVG={props.editor.exportProjectAsImageSVG}',
+            'exportProjectAsImageSVG={props.editor.exportProjectAsImageSVG}\n                    exportSelectedClipAsFile={props.editor.exportSelectedClipAsFile}',
+        )
+        ew.write_text(t)
+        print('EditorWrapper: prop to ModalHandler')
+    else:
+        print('EditorWrapper prop ok')
+else:
+    print('WARNING: EditorWrapper.jsx missing')
 
 ec = Path('src/Editor/EditorCore.jsx')
 if ec.exists():
@@ -363,33 +428,13 @@ if ec.exists():
   }
 
 '''
-        for anchor in ['  exportProjectAsWickFile', '  closeSVGGrouping = () => {', '  createInstanceOfSelectedAsset']:
+        for anchor in ['  exportProjectAsWickFile', '  closeSVGGrouping = () => {']:
             if anchor in t:
                 t = t.replace(anchor, method + anchor, 1)
                 break
         ec.write_text(t)
-        print('EditorCore: exportSelectedClipAsFile')
+        print('EditorCore: method')
     else:
-        print('EditorCore already has exportSelectedClipAsFile')
+        print('EditorCore method ok')
 
-ed = Path('src/Editor/Editor.jsx')
-if ed.exists():
-    t = ed.read_text()
-    if 'exportSelectedClipAsFile' not in t:
-        if 'exportProjectAsGif={this.exportProjectAsGif}' in t:
-            t = t.replace(
-                'exportProjectAsGif={this.exportProjectAsGif}',
-                'exportProjectAsGif={this.exportProjectAsGif}\n          exportSelectedClipAsFile={this.exportSelectedClipAsFile}',
-            )
-        if '<ExportOptions' in t and 'exportSelectedClipAsFile={this.exportSelectedClipAsFile}' not in t:
-            t = t.replace(
-                '<ExportOptions',
-                '<ExportOptions\n            exportSelectedClipAsFile={this.exportSelectedClipAsFile}',
-                1,
-            )
-        ed.write_text(t)
-        print('Editor.jsx: wired exportSelectedClipAsFile prop')
-    else:
-        print('Editor.jsx already wired')
-
-print('Done')
+print('Done wire-timeline-modern')
