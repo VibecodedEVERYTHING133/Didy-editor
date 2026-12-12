@@ -102,7 +102,7 @@ $asset-margin: 4px;
   height: calc(#{$asset-height} * 0.9);
   object-fit: contain;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: none;
   display: block;
 }
 
