@@ -111,6 +111,11 @@ Wick.SVGAsset = class extends Wick.FileAsset {
             } else if (item instanceof paper.Shape) {
                 wickItem = new Wick.Path({});
             } else {
+                // Paths: strip residual clip flags from exported JSON when possible
+                try {
+                    if (item.clipped) item.clipped = false;
+                    if (item.clipMask) item.clipMask = false;
+                } catch (ePath) {}
                 wickItem = new Wick.Path({
                     json: item.exportJSON()
                 });
@@ -131,6 +136,28 @@ Wick.SVGAsset = class extends Wick.FileAsset {
             var path = item.toPath();
             item.replaceWith(path);
         }
+    }
+
+    /**
+     * Remove Paper.js / SVG clip masks so parts are not cropped when moved
+     * outside the original SVG box.
+     */
+    static _clearPaperClipping(item) {
+        if (!item) return;
+        try {
+            if (item.clipped) item.clipped = false;
+            if (item.clipMask) item.clipMask = false;
+        } catch (e) {}
+        var children = item.children ? Array.from(item.children) : [];
+        children.forEach(function (child) {
+            try {
+                if (child.clipMask) {
+                    child.remove();
+                    return;
+                }
+            } catch (e2) {}
+            Wick.SVGAsset._clearPaperClipping(child);
+        });
     }
 
     createInstance(callback) {
@@ -176,6 +203,14 @@ Wick.SVGAsset = class extends Wick.FileAsset {
                     if (data.indexOf('<svg') !== -1 && data.indexOf('xmlns=') === -1) {
                         data = data.replace(/<svg(\s|>)/i, '<svg xmlns="http://www.w3.org/2000/svg"$1');
                     }
+                    // Drop SVG clipping that becomes a hard crop box in the editor
+                    data = data
+                        .replace(/\sclip-path\s*=\s*"[^"]*"/gi, '')
+                        .replace(/\sclip-path\s*=\s*'[^']*'/gi, '')
+                        .replace(/\smask\s*=\s*"[^"]*"/gi, '')
+                        .replace(/\smask\s*=\s*'[^']*'/gi, '')
+                        .replace(/\soverflow\s*=\s*"[^"]*"/gi, '')
+                        .replace(/\soverflow\s*=\s*'[^']*'/gi, '');
                 }
 
                 var item = paper.project.importSVG(data, {
@@ -187,8 +222,16 @@ Wick.SVGAsset = class extends Wick.FileAsset {
                     return finishFail('paper.importSVG returned null');
                 }
 
+                if (typeof Wick.SVGAsset._clearPaperClipping === 'function') {
+                    Wick.SVGAsset._clearPaperClipping(item);
+                }
+
                 if (typeof Wick.SVGAsset._breakAppartShapesRecursively === 'function') {
                     Wick.SVGAsset._breakAppartShapesRecursively(item);
+                }
+
+                if (typeof Wick.SVGAsset._clearPaperClipping === 'function') {
+                    Wick.SVGAsset._clearPaperClipping(item);
                 }
 
                 var wickItem = Wick.SVGAsset.walkItems(item);
