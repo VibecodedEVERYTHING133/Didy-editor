@@ -175,6 +175,19 @@ Wick.View.Clip = class extends Wick.View {
         this.group.pivot = this.model.pivot || new this.paper.Point(0,0);
         this.group.matrix.translate(this.group.pivot.multiply(-1)).prepend(new paper.Matrix(this.model.transformation.matrix));
         this.group.opacity = this.model.transformation.opacity;
+
+        // Effects (blend mode, shadow / glow)
+        var fx = this.model.effects || {};
+        this.group.blendMode = fx.blendMode || 'normal';
+        if (fx.shadowBlur > 0 || fx.shadowX || fx.shadowY) {
+            this.group.shadowColor = new this.paper.Color(fx.shadowColor || '#000000');
+            this.group.shadowBlur = fx.shadowBlur || 0;
+            this.group.shadowOffset = new this.paper.Point(fx.shadowX || 0, fx.shadowY || 0);
+        } else {
+            this.group.shadowColor = null;
+            this.group.shadowBlur = 0;
+            this.group.shadowOffset = new this.paper.Point(0, 0);
+        }
     }
 
     generateBorder () {

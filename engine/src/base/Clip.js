@@ -54,6 +54,7 @@ Wick.Clip = class extends Wick.Tickable {
 
         this._transformation = args.transformation || new Wick.Transformation();
         this._pivot = args.pivot || [0,0];
+        this._effects = args.effects || {};
 
         this.cursor = 'default';
 
@@ -76,6 +77,7 @@ Wick.Clip = class extends Wick.Tickable {
 
         data.transformation = this.transformation.values;
         data.pivot = this._pivot;
+        data.effects = this._effects;
         data.timeline = this._timeline;
         data.animationType = this._animationType;
         data.singleFrameNumber = this._singleFrameNumber;
@@ -90,6 +92,7 @@ Wick.Clip = class extends Wick.Tickable {
 
         this.transformation = new Wick.Transformation(data.transformation);
         this.pivot = data.pivot;
+        this._effects = data.effects || {};
         this._timeline = data.timeline;
         this._animationType = data.animationType || 'loop';
         this._singleFrameNumber = data.singleFrameNumber || 1;
@@ -548,6 +551,19 @@ Wick.Clip = class extends Wick.Tickable {
                 tween.transformation = this._transformation.copy();
             }
         }
+    }
+
+    /**
+     * Visual effects of the clip: blendMode, shadowColor, shadowBlur, shadowX, shadowY.
+     * A glow is a shadow with no offset.
+     * @type {object}
+     */
+    get effects() {
+        return this._effects || {};
+    }
+
+    set effects(effects) {
+        this._effects = Object.assign({}, effects || {});
     }
 
     /**

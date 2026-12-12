@@ -1,0 +1,14 @@
+@import 'Editor/_wickbrand.scss';
+
+.inspector-effects {
+  padding: 8px; border-top: 2px solid $editor-primary-outline; color: $editor-primary-text; font-size: 13px;
+}
+.inspector-effects-title { font-size: 15px; margin-bottom: 6px; }
+.inspector-effects-row {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;
+  label { min-width: 48px; }
+  select, input[type=number] { flex: 1; min-width: 60px; padding: 4px; background: $editor-secondary; color: $editor-primary-text; border: 1px solid $editor-primary-outline; }
+  input[type=range] { flex: 1; min-width: 80px; }
+  input[type=color] { width: 36px; height: 28px; padding: 0; border: none; background: none; }
+  button { flex: 1; padding: 6px 4px; background: $editor-tertiary; color: $editor-primary-text; border: none; border-radius: 3px; cursor: pointer; }
+}

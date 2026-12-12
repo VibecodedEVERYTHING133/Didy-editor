@@ -27,6 +27,8 @@ import MobileInspectorTextInput from './MobileInspectorRow/MobileInspectorRowTyp
 import MobileInspectorNumericInput from './MobileInspectorRow/MobileInspectorRowTypes/MobileInspectorNumericInput';
 import MobileInspectorDualNumericInput from './MobileInspectorRow/MobileInspectorRowTypes/MobileInspectorDualNumericInput';
 import MobileInspectorSelector from './MobileInspectorRow/MobileInspectorRowTypes/MobileInspectorSelector';
+import InspectorEffects from '../../Inspector/InspectorEffects/InspectorEffects';
+import { getLipSyncMode, pickPoseAtPlayhead } from 'Editor/Util/poseKey';
 import InspectorFramePicker from '../../Inspector/InspectorFramePicker/InspectorFramePicker';
 import InspectorActionButton from '../../Inspector/InspectorActionButton/InspectorActionButton';
 import InspectorImagePreview from '../../Inspector/InspectorPreview/InspectorPreviewTypes/InspectorImagePreview';
@@ -666,7 +668,12 @@ class MobileInspector extends Component {
         project={this.props.project}
         isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
         getActive={() => this.getSelectionAttribute('singleFrameNumber')}
-        onChange={(val) => { this.setSelectionAttribute('animationType', 'single'); this.setSelectionAttribute('singleFrameNumber', val); }} />
+        onChange={(val) => {
+          let clip = this.props.project.selection.getSelectedObject();
+          if (getLipSyncMode() && clip && pickPoseAtPlayhead(this.props.project, clip, val,
+              () => this.props.projectDidChange && this.props.projectDidChange({actionName: 'Lip-sync Pose'}))) return;
+          this.setSelectionAttribute('animationType', 'single'); this.setSelectionAttribute('singleFrameNumber', val);
+        }} />
     );
   }
 
@@ -682,6 +689,8 @@ class MobileInspector extends Component {
         isSingleFrame={true}
         getActive={() => clip.singleFrameNumber}
         onChange={(val) => {
+          if (getLipSyncMode() && pickPoseAtPlayhead(this.props.project, clip, val,
+              () => this.props.projectDidChange && this.props.projectDidChange({actionName: 'Lip-sync Pose'}))) return;
           clip.animationType = 'single';
           clip.singleFrameNumber = val;
           if (this.props.projectDidChange) this.props.projectDidChange({actionName: 'Pick Clip Frame'});
@@ -806,6 +815,7 @@ class MobileInspector extends Component {
       <div className="inspector-content">
         {this.renderClipFramePicker()}
         {this.renderAnimationType()}
+        <InspectorEffects project={this.props.project} projectDidChange={this.props.projectDidChange} />
       </div>
     );
   }

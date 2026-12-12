@@ -35,6 +35,8 @@ import InspectorImagePreview from './InspectorPreview/InspectorPreviewTypes/Insp
 import InspectorSoundPreview from './InspectorPreview/InspectorPreviewTypes/InspectorSoundPreview';
 import InspectorScriptWindow from './InspectorScriptWindow/InspectorScriptWindow';
 import InspectorCheckbox from './InspectorRow/InspectorRowTypes/InspectorCheckbox';
+import InspectorEffects from './InspectorEffects/InspectorEffects';
+import { getLipSyncMode, pickPoseAtPlayhead } from 'Editor/Util/poseKey';
 import InspectorFramePicker from './InspectorFramePicker/InspectorFramePicker';
 
 class Inspector extends Component {
@@ -723,6 +725,8 @@ class Inspector extends Component {
         isSingleFrame={true}
         getActive={() => clip.singleFrameNumber}
         onChange={(val) => {
+          if (getLipSyncMode() && pickPoseAtPlayhead(this.props.project, clip, val,
+              () => this.props.projectDidChange && this.props.projectDidChange({actionName: 'Lip-sync Pose'}))) return;
           clip.animationType = 'single';
           clip.singleFrameNumber = val;
           if (this.props.projectDidChange) this.props.projectDidChange({actionName: 'Pick Clip Frame'});
@@ -832,9 +836,15 @@ class Inspector extends Component {
           project={this.props.project}
           isSingleFrame={this.getSelectionAttribute('animationType') === "single"}
           getActive={() => this.getSelectionAttribute('singleFrameNumber')}
-          onChange={(val) => { this.setSelectionAttribute('animationType', 'single'); this.setSelectionAttribute('singleFrameNumber', val); }} />
+          onChange={(val) => {
+            let clip = this.props.project.selection.getSelectedObject();
+            if (getLipSyncMode() && clip && pickPoseAtPlayhead(this.props.project, clip, val,
+                () => this.props.projectDidChange && this.props.projectDidChange({actionName: 'Lip-sync Pose'}))) return;
+            this.setSelectionAttribute('animationType', 'single'); this.setSelectionAttribute('singleFrameNumber', val);
+          }} />
         {this.renderIdentifier()}
         {this.renderSelectionTransformProperties()}
+        <InspectorEffects project={this.props.project} projectDidChange={this.props.projectDidChange} />
       </div>
     );
   }

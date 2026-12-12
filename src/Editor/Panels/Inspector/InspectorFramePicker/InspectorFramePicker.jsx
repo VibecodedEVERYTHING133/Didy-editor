@@ -8,6 +8,7 @@ import './_inspectorframepicker.scss';
 
 import WickInput from 'Editor/Util/WickInput/WickInput';
 import InspectorFrameButton from './InspectorFrameButton/InspectorFrameButton';
+import { getLipSyncMode, setLipSyncMode } from 'Editor/Util/poseKey';
 
 class InspectorFramePicker extends Component {
     constructor(props) {
@@ -77,11 +78,18 @@ class InspectorFramePicker extends Component {
                     Toggle Frame Picker
                 </WickInput>
                 {this.state.showFramePicker &&
+                <label className="wick-frame-picker-lipsync" style={{display: 'block', margin: '6px 0', fontSize: 13}}>
+                    <input type="checkbox" checked={getLipSyncMode()}
+                        onChange={(e) => { setLipSyncMode(e.target.checked); this.forceUpdate(); }} />
+                    {' '}Lip-sync mode: each pick makes a keyframe at the playhead, then steps forward
+                </label>
+                }
+                {this.state.showFramePicker &&
                 <div className="wick-frame-picker-button-container">
                     {frameButtons}
                     <div className="wick-frame-picker-disabled"
-                        style={{display: this.props.isSingleFrame ? "none" : ""}}>
-                        Requires Animation set to "Single Frame"
+                        style={{display: this.props.isSingleFrame ? "none" : "", pointerEvents: "none", background: "transparent", color: "inherit", opacity: 0.7, position: "static", fontSize: 12}}>
+                        Picking a pose switches this clip to "Single Frame".
                     </div>
                 </div>
                 }
