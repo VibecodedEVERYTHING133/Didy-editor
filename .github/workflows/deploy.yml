@@ -10,9 +10,11 @@ permissions:
   pages: write
   id-token: write
 
+# Do not cancel running deploys — rapid pushes were leaving only the
+# branch/Jekyll README online instead of the built editor.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: pages-editor
+  cancel-in-progress: false
 
 jobs:
   build:
