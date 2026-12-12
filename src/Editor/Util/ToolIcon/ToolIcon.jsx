@@ -213,6 +213,8 @@ const icons = {
   "text": iconText,
   "image": iconImage,
   "imageAsset": iconImage,
+  "svg": iconPathObject,
+  "SVGAsset": iconPathObject,
   "clip": iconClip,
   "leaveUp": iconLeaveUp,
   "upload": iconUpload,

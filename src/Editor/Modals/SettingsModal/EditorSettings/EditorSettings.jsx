@@ -26,12 +26,31 @@ import { DEFAULT_THEME, applyTheme, loadTheme, saveTheme, resetTheme } from 'Edi
 import iconBackwards from 'resources/timeline-icons/backwards.svg';
 import iconForwards from 'resources/timeline-icons/forwards.svg';
 
+const ASSET_PREVIEWS_KEY = 'didy-show-asset-previews';
+
+function loadShowAssetPreviews() {
+  try {
+    var v = localStorage.getItem(ASSET_PREVIEWS_KEY);
+    if (v === null || v === undefined) return true;
+    return v !== 'false';
+  } catch (e) {
+    return true;
+  }
+}
+
+function saveShowAssetPreviews(value) {
+  try {
+    localStorage.setItem(ASSET_PREVIEWS_KEY, value ? 'true' : 'false');
+  } catch (e) {}
+}
+
 class EditorSettings extends Component {
   constructor () {
     super();
 
     this.state = {
       theme: loadTheme(),
+      showAssetPreviews: loadShowAssetPreviews(),
     }
   }
 
@@ -45,6 +64,12 @@ class EditorSettings extends Component {
   resetTheme = () => {
     resetTheme();
     this.setState({theme: Object.assign({}, DEFAULT_THEME)});
+  }
+
+  toggleShowAssetPreviews = () => {
+    var next = !this.state.showAssetPreviews;
+    this.setState({ showAssetPreviews: next });
+    saveShowAssetPreviews(next);
   }
 
   renderThemeSettings = () => {
@@ -125,6 +150,19 @@ class EditorSettings extends Component {
     return (
       <div className="editor-settings-modal-body">
         {this.renderThemeSettings()}
+
+        <div className="editor-settings-group">
+          <div className="editor-settings-group-title">Asset Library</div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-show-asset-previews"
+              label="Show image & SVG previews"
+              checked={this.state.showAssetPreviews}
+              onChange={this.toggleShowAssetPreviews} />
+          </div>
+        </div>
 
         <div className="editor-settings-group">
           <div className="editor-settings-group-title">Onion Skinning</div>

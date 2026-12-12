@@ -33,8 +33,6 @@ $asset-margin: 4px;
 }
 .asset-button {
   height: $asset-height;
-  //margin-right: $asset-margin;
-  //width:20%;
   padding: none;
   margin-right: $asset-margin;
 }
@@ -62,10 +60,9 @@ $asset-margin: 4px;
   border: none;
   transition: .2s;
   width: calc(100% - 2 * #{$asset-margin});
-  //height: $asset-height;
   line-height: $asset-height;
   background-color: $editor-secondary;
-  color: #FFFFFF; //$editor-secondary-text;
+  color: #FFFFFF;
   margin-top: $asset-margin;
   margin-left: $asset-margin;
   margin-right: $asset-margin;
@@ -79,23 +76,50 @@ $asset-margin: 4px;
 
 .asset-item:hover {
   background-color: $editor-primary;
-  color: #FFFFFF; //$editor-primary-property-text;
+  color: #FFFFFF;
   cursor: grab;
+}
+
+.asset-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(#{$asset-height} * 0.9);
+  height: calc(#{$asset-height} * 0.9);
+  margin-right: 6px;
+  flex-shrink: 0;
+  vertical-align: middle;
 }
 
 .asset-icon {
   display: inline-flex;
   width: calc(#{$asset-height} * .8);
   height: calc(#{$asset-height} * .8);
-  margin-right: 5px;
+}
+
+.asset-preview-thumb {
+  width: calc(#{$asset-height} * 0.9);
+  height: calc(#{$asset-height} * 0.9);
+  object-fit: contain;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  display: block;
 }
 
 .asset-name-text {
   margin-left: 4px;
   white-space: nowrap;
-  overflow: scroll;
-  height: 100%;
   overflow: hidden;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.asset-filename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .asset-item.asset-selected {
@@ -103,5 +127,5 @@ $asset-margin: 4px;
   margin: calc(#{$asset-margin} - 2px);
   transition: .2s;
   background-color: $editor-primary;
-  color: #FFFFFF; //$editor-primary-property-text;
+  color: #FFFFFF;
 }

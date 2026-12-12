@@ -65,6 +65,32 @@ class Asset extends Component {
     }
   }
 
+  canShowPreview() {
+    // Honor Settings → Editor → Show asset previews (default: on)
+    try {
+      var stored = localStorage.getItem('didy-show-asset-previews');
+      if (stored === 'false') return false;
+    } catch (e) {}
+    var classname = this.props.asset && this.props.asset.classname;
+    return classname === 'ImageAsset' || classname === 'SVGAsset';
+  }
+
+  renderAssetIcon() {
+    var asset = this.props.asset;
+    var src = asset && asset.src;
+    if (this.canShowPreview() && src) {
+      return (
+        <img
+          className="asset-preview-thumb"
+          src={src}
+          alt=""
+          draggable={false}
+        />
+      );
+    }
+    return <ToolIcon className="asset-icon" name={this.getIcon(asset.classname)}/>;
+  }
+
   renderAddButton = () => {
     if (this.props.asset.classname === 'SoundAsset') {
       return <span className="asset-button add">
@@ -90,8 +116,11 @@ class Asset extends Component {
         this.props.createAssets(draggedItem.files, []);
       }
     } else {
-      // Dropped an asset from the asset library
-      this.props.createImageFromAsset(draggedItem.uuid, 0, 0, true);
+      // Dropped an asset from the asset library — place at canvas center
+      var project = this.props.project;
+      var cx = project ? project.width / 2 : 0;
+      var cy = project ? project.height / 2 : 0;
+      this.props.createImageFromAsset(draggedItem.uuid, cx, cy, true);
     }
   }
 
@@ -99,16 +128,14 @@ class Asset extends Component {
     // These props are injected by React DnD, as defined by the `collect` function above:
     const { connectDragSource } = this.props;
 
-    let icon = this.getIcon(this.props.asset.classname);
-
     return connectDragSource (
       <div className={classNames("asset-item", {"asset-selected": this.props.isSelected})}>
       <button 
         className="select"
         onClick={this.props.onClick}>
         <div className="asset-name-text">
-          <span><ToolIcon className="asset-icon" name={icon}/></span>
-          <span>{this.props.asset.name}</span>
+          <span className="asset-icon-wrap">{this.renderAssetIcon()}</span>
+          <span className="asset-filename">{this.props.asset.name}</span>
         </div>
       </button>
       {this.props.isSelected &&
