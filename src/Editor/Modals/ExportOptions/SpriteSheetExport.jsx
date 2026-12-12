@@ -37,7 +37,14 @@ export default class SpriteSheetExport extends Component {
     this.dragging = false;
   }
 
+  componentDidMount() {
+    this.updateCanvasPreview();
+  }
+
   componentDidUpdate(prevProps) {
+    if (this.props.open && (!prevProps.open || prevProps.project !== this.props.project)) {
+      this.updateCanvasPreview();
+    }
     if (prevProps.project !== this.props.project) {
       const timeline = this.props.project && this.props.project.activeTimeline;
       const count = Math.max(1, this.props.project.root && this.props.project.root.timeline
@@ -51,6 +58,17 @@ export default class SpriteSheetExport extends Component {
       });
     }
   }
+
+  updateCanvasPreview = () => {
+    const canvas = this.props.project && this.props.project.view && this.props.project.view.canvas;
+    if (canvas && typeof canvas.toDataURL === 'function' && !this.state.previewUrl) {
+      try {
+        this.setState({ previewUrl: canvas.toDataURL('image/png'), previewName: 'Current canvas frame' });
+      } catch (error) {
+        // Keep the preview placeholder if the editor canvas is temporarily unavailable.
+      }
+    }
+  };
 
   selectFrame = (index) => {
     if (!this.dragging) {
