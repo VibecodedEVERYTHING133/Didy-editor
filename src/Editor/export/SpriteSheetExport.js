@@ -54,16 +54,23 @@ export const buildAnimationFrameNames = (animations, totalFrames) => {
   return names.map((name, index) => name || ('frame' + pad(index)));
 };
 
+const escapeXML = (value) => String(value)
+  .replace(/&/g, '&amp;')
+  .replace(/"/g, '&quot;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/'/g, '&apos;');
+
 export const createSparrowXML = (page, imageName, frameNames) => {
   const entries = page.frames.map((frame) => {
-    const name = frameNames[frame.sourceIndex];
+    const name = escapeXML(frameNames[frame.sourceIndex]);
     return '  <SubTexture name="' + name + '" x="' + frame.x + '" y="' + frame.y +
       '" width="' + frame.width + '" height="' + frame.height +
       '" frameX="0" frameY="0" frameWidth="' + frame.width +
       '" frameHeight="' + frame.height + '"/>';
   });
-  return '<?xml version="1.0" imagePath="' + imageName + '"?>\n' +
-    '<TextureAtlas imagePath="' + imageName + '">\n' +
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<TextureAtlas imagePath="' + escapeXML(imageName) + '">\n' +
     entries.join('\n') + '\n</TextureAtlas>\n';
 };
 
