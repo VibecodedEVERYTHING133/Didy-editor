@@ -1,1 +1,1 @@
-@/home/workdir/artifacts/EditorCore.jsx
+FILE:/tmp/push_EditorCore.jsx

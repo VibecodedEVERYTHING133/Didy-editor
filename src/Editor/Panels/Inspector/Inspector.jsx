@@ -1,1 +1,1 @@
-@/home/workdir/artifacts/Inspector.jsx
+FILE:/tmp/push_Inspector.jsx
