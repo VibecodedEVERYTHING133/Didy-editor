@@ -15,7 +15,9 @@ export default class SpriteSheetExport extends Component {
   constructor(props) {
     super(props);
     const timeline = props.project && props.project.activeTimeline;
-    const frameCount = timeline && timeline.frames ? timeline.frames.length : 1;
+    const frameCount = props.project && props.project.root && props.project.root.timeline
+      ? props.project.root.timeline.length
+      : (timeline && timeline.length ? timeline.length : 1);
     this.state = {
       frameCount: Math.max(1, frameCount),
       selectionStart: 0,
@@ -35,7 +37,9 @@ export default class SpriteSheetExport extends Component {
   componentDidUpdate(prevProps) {
     if (prevProps.project !== this.props.project) {
       const timeline = this.props.project && this.props.project.activeTimeline;
-      const count = Math.max(1, timeline && timeline.frames ? timeline.frames.length : 1);
+      const count = Math.max(1, this.props.project.root && this.props.project.root.timeline
+        ? this.props.project.root.timeline.length
+        : (timeline && timeline.length ? timeline.length : 1));
       this.setState({
         frameCount: count,
         selectionStart: 0,
