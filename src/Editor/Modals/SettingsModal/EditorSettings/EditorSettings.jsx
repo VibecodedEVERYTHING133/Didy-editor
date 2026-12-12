@@ -282,7 +282,8 @@ class EditorSettings extends Component {
                     onChange={(color) => {this.props.setToolSetting('forwardOnionSkinTint', new window.Wick.Color(color))}}
                     colorPickerType={this.props.colorPickerType}
                     changeColorPickerType={this.props.changeColorPickerType}
-                    updateLastColors={this.props.lastColorsUsed} />
+                    updateLastColors={this.props.updateLastColors}
+                    lastColorsUsed={this.props.lastColorsUsed} />
                 </div>
               </div>
             </div>
