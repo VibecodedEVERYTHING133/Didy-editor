@@ -124,6 +124,24 @@ class Asset extends Component {
     }
   }
 
+  deleteAsset = () => {
+    var confirmDelete = true;
+    try {
+      var stored = localStorage.getItem('didy-confirm-delete-asset');
+      if (stored === 'false') confirmDelete = false;
+    } catch (e) {}
+
+    var name = (this.props.asset && this.props.asset.name) || 'this asset';
+    if (confirmDelete) {
+      var ok = window.confirm('Delete "' + name + '" from the Asset Library?');
+      if (!ok) return;
+    }
+
+    this.props.clearSelection();
+    this.props.selectObjects([this.props.asset]);
+    this.props.deleteSelectedObjects();
+  }
+
   render() {
     // These props are injected by React DnD, as defined by the `collect` function above:
     const { connectDragSource } = this.props;
@@ -146,10 +164,7 @@ class Asset extends Component {
             classsName="delete" 
             color="red" 
             icon="delete-black" 
-            action={() => {
-              this.props.clearSelection();
-              this.props.selectObjects([this.props.asset]);
-              this.props.deleteSelectedObjects();}}/>
+            action={this.deleteAsset}/>
         </span>
       </div>}
       </div>

@@ -106,6 +106,16 @@ $asset-margin: 4px;
   display: block;
 }
 
+/* Larger previews when Settings → Editor → Larger asset previews is on */
+html.didy-large-asset-previews .asset-item {
+  line-height: 48px;
+}
+html.didy-large-asset-previews .asset-icon-wrap,
+html.didy-large-asset-previews .asset-preview-thumb {
+  width: 44px;
+  height: 44px;
+}
+
 .asset-name-text {
   margin-left: 4px;
   white-space: nowrap;

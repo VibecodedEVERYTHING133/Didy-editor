@@ -45,3 +45,28 @@ canvas[resize] {
   z-index: 1;
   background-color: #EAEAEA;
 }
+
+/* Alignment grid (Settings → Editor → Show alignment grid) */
+html.didy-show-grid #wick-canvas-container::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Optional checkerboard behind transparent stage areas */
+html.didy-transparency-checker #wick-canvas-container {
+  background-color: #bbb;
+  background-image:
+    linear-gradient(45deg, #c8c8c8 25%, transparent 25%),
+    linear-gradient(-45deg, #c8c8c8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #c8c8c8 75%),
+    linear-gradient(-45deg, transparent 75%, #c8c8c8 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}

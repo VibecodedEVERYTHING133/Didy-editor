@@ -18,6 +18,28 @@ function shade (hex, amount) { // amount -1..1 (negative = darker, positive = li
   return '#' + [r, g, b].map(c => clamp(c + (t - c) * a).toString(16).padStart(2, '0')).join('');
 }
 
+function loadBool(key, defaultValue) {
+  try {
+    var v = localStorage.getItem(key);
+    if (v === null || v === undefined) return defaultValue;
+    return v !== 'false';
+  } catch (e) {
+    return defaultValue;
+  }
+}
+
+/** Apply saved Didy UI preference classes (grid, shadow, contrast, large previews). */
+export function applyDidyUIPrefs () {
+  try {
+    var root = document.documentElement;
+    root.classList.toggle('didy-stage-shadow', loadBool('didy-show-stage-shadow', true));
+    root.classList.toggle('didy-high-contrast', loadBool('didy-high-contrast-ui', false));
+    root.classList.toggle('didy-show-grid', loadBool('didy-show-grid', false));
+    root.classList.toggle('didy-large-asset-previews', loadBool('didy-large-asset-previews', false));
+    root.classList.toggle('didy-transparency-checker', loadBool('didy-transparency-checkerboard', true));
+  } catch (e) {}
+}
+
 export function applyTheme (theme) {
   var t = Object.assign({}, DEFAULT_THEME, theme || {});
   var r = document.documentElement.style;
@@ -31,6 +53,7 @@ export function applyTheme (theme) {
   r.setProperty('--ed-accent', t.accent);
   r.setProperty('--ed-accent-dark', shade(t.accent, -0.2));
   r.setProperty('--ed-accent-light', shade(t.accent, 0.2));
+  applyDidyUIPrefs();
 }
 
 export function loadTheme () {
@@ -46,3 +69,8 @@ export function resetTheme () {
   try { localStorage.removeItem(KEY); } catch (e) {}
   applyTheme(DEFAULT_THEME);
 }
+
+// Apply on module load so prefs stick after refresh
+try {
+  applyTheme(loadTheme());
+} catch (e) {}
