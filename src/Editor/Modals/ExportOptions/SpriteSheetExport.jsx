@@ -35,6 +35,7 @@ export default class SpriteSheetExport extends Component {
       previewName: '',
     };
     this.dragging = false;
+    this.dragAnchor = 0;
   }
 
   componentDidMount() {
@@ -74,15 +75,16 @@ export default class SpriteSheetExport extends Component {
     if (!this.dragging) {
       this.setState({ selectionStart: index, selectionEnd: index });
     } else {
-      this.setState((state) => ({
-        selectionStart: Math.min(state.selectionStart, index),
-        selectionEnd: Math.max(state.selectionStart, index),
-      }));
+      this.setState({
+        selectionStart: Math.min(this.dragAnchor, index),
+        selectionEnd: Math.max(this.dragAnchor, index),
+      });
     }
   };
 
   beginSelection = (index) => {
     this.dragging = true;
+    this.dragAnchor = index;
     this.setState({ selectionStart: index, selectionEnd: index });
   };
 
