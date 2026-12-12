@@ -1,0 +1,117 @@
+.easing-curve-picker {
+  width: 100%;
+  color: #e8e8e8;
+  font-family: 'Nunito Sans', sans-serif;
+  user-select: none;
+}
+
+.ecp-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+  margin-bottom: 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.ecp-body {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.ecp-families {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 92px;
+  max-height: 180px;
+  overflow-y: auto;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding-right: 6px;
+
+  li {
+    margin: 0;
+    padding: 0;
+  }
+
+  button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    line-height: 1.3;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+    }
+
+    &.active {
+      background: #c47b16;
+      color: #fff;
+      font-weight: 700;
+    }
+  }
+}
+
+.ecp-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ecp-canvas {
+  width: 100%;
+  height: 120px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: default;
+  touch-action: none;
+}
+
+.ecp-dirs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+
+  button {
+    flex: 1;
+    min-width: 0;
+    font-size: 10px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    &.active {
+      background: rgba(30, 226, 154, 0.25);
+      border-color: rgba(30, 226, 154, 0.55);
+      color: #fff;
+      font-weight: 700;
+    }
+  }
+}
+
+.ecp-custom-hint {
+  font-size: 10px;
+  opacity: 0.65;
+  line-height: 1.3;
+}
