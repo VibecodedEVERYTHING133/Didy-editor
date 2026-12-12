@@ -46,8 +46,8 @@ class ProjectSettings extends Component {
       },
       {
         name: "Square",
-        width: 600,
-        height: 600
+        width: 1080,
+        height: 1080
       },
       {
         name: "720p",
@@ -58,6 +58,16 @@ class ProjectSettings extends Component {
         name: "1080p",
         width: 1920,
         height: 1080
+      },
+      {
+        name: "Vertical",
+        width: 1080,
+        height: 1920
+      },
+      {
+        name: "HD Ready",
+        width: 854,
+        height: 480
       }
     ]
 
@@ -100,9 +110,9 @@ class ProjectSettings extends Component {
     });
   }
 
-  changeProjectName = (proposedName) => {
+  changeProjectName = (value) => {
     this.setState({
-      name: proposedName,
+      name: value,
     });
   }
 
@@ -135,6 +145,44 @@ class ProjectSettings extends Component {
     this.setState({
       backgroundColor: color,
     });
+  }
+
+  isBackgroundTransparent = () => {
+    var c = this.state.backgroundColor;
+    if (!c) return false;
+    if (typeof c === 'string') {
+      var m = c.match(/rgba?\(([^)]+)\)/i);
+      if (m) {
+        var parts = m[1].split(',').map(function (s) { return s.trim(); });
+        if (parts.length >= 4) return parseFloat(parts[3]) < 0.01;
+        return false;
+      }
+      return false;
+    }
+    if (typeof c.a === 'number') return c.a < 0.01;
+    return false;
+  }
+
+  toggleTransparentBackground = () => {
+    var c = this.state.backgroundColor;
+    var r = 255, g = 255, b = 255;
+    if (typeof c === 'string') {
+      var m = c.match(/rgba?\(([^)]+)\)/i);
+      if (m) {
+        var parts = m[1].split(',').map(function (s) { return parseFloat(s.trim()); });
+        r = parts[0]; g = parts[1]; b = parts[2];
+      }
+    } else if (c && typeof c === 'object') {
+      r = c.r !== undefined ? c.r : r;
+      g = c.g !== undefined ? c.g : g;
+      b = c.b !== undefined ? c.b : b;
+      if (r <= 1 && g <= 1 && b <= 1) {
+        r = Math.round(r * 255); g = Math.round(g * 255); b = Math.round(b * 255);
+      }
+    }
+    var nextA = this.isBackgroundTransparent() ? 1 : 0;
+    var next = 'rgba(' + Math.round(r) + ', ' + Math.round(g) + ', ' + Math.round(b) + ', ' + nextA + ')';
+    this.setState({ backgroundColor: next });
   }
 
   acceptProjectSettings = () => {
@@ -270,91 +318,6 @@ class ProjectSettings extends Component {
     );
   }
 
-  renderBackgroundColorObject = () => {
-    return (
-      <div className={classNames("project-setting-element", this.props.isMobile && "mobile")}>
-        <label htmlFor="project-background-color-picker" className="project-settings-property-label">
-          Background Color
-        </label>
-        <div className="project-settings-property-container">
-          <WickInput
-            type="color"
-            id="project-background-color-picker"
-            disableAlpha={true}
-            placement={'bottom'}
-            color={this.state.backgroundColor}
-            onChange={this.changeProjectBackgroundColor}
-            colorPickerType={this.props.colorPickerType}
-            changeColorPickerType={this.props.changeColorPickerType}
-            updateLastColors={this.props.updateLastColors}
-            lastColorsUsed={this.props.lastColorsUsed} />
-        </div>
-      </div>
-    );
-  }
-
-  selectPreset = (preset) => {
-    this.setState({
-      width: preset.width,
-      height: preset.height,
-      preset: preset.name,
-    });
-  }
-
-  renderPresetBoxes = () => {
-    return (
-      <div className="preset-boxes">
-        {this.presets.map((preset,i) => {
-          return (
-            <ActionButton
-            buttonProps={{"aria-labelledby": "resolution-presets"}}
-            key={"preset" + i}
-            className="project-settings-modal-preset"
-            text={preset.name}
-            textClassName={classNames("project-settings-modal-preset-text", this.state.preset === preset.name && "selected")}
-            color={this.state.preset === preset.name ? "green" : "tool"} 
-            action={() => this.selectPreset(preset)}/>
-          );
-        })}
-      </div>
-    );
-  }
-
-  renderPresets = () => {
-    return (
-      <div className="project-setting-element project-settings-presets-container">
-        <label id="resolution-presets" className="project-settings-property-label">
-          Presets
-        </label>
-        <div className="project-settings-presets-body-container">
-          {this.renderPresetBoxes()}
-        </div>
-      </div>
-    )
-  }
-
-  renderPresetsMobile = () => {
-    let options = [];
-    for (let i = 0; i < this.presets.length; i++) {
-      options.push({value: this.presets[i].name, label: this.presets[i].name});
-    }
-    return (
-      <div className="project-setting-element project-settings-presets-container">
-        <div className="project-settings-property-label">
-          Presets
-        </div>
-        <div className="project-settings-presets-body-container">
-          <WickInput 
-            type="select"
-            value={this.state.preset}
-            onChange={(option) => this.selectPreset(this.presets.find(preset => option.value === preset.name))}
-            options={options}
-          />
-        </div>
-      </div>
-    );
-  }
-
   renderSizeObject = () => {
     return (
       <div className={classNames("project-setting-element", this.props.isMobile && "mobile")}>
@@ -391,10 +354,94 @@ class ProjectSettings extends Component {
     );
   }
 
+  renderBackgroundColorObject = () => {
+    return (
+      <div className={classNames("project-setting-element", this.props.isMobile && "mobile")}>
+        <label htmlFor="project-background-color-picker" className="project-settings-property-label">
+          Background Color
+        </label>
+        <div className="project-settings-property-container">
+          <WickInput
+            type="color"
+            id="project-background-color-picker"
+            disableAlpha={false}
+            placement={'bottom'}
+            color={this.state.backgroundColor}
+            onChange={this.changeProjectBackgroundColor}
+            colorPickerType={this.props.colorPickerType}
+            changeColorPickerType={this.props.changeColorPickerType}
+            updateLastColors={this.props.updateLastColors}
+            lastColorsUsed={this.props.lastColorsUsed} />
+        </div>
+        <div className="project-settings-property-container" style={{marginTop: '8px'}}>
+          <WickInput
+            type="checkbox"
+            id="project-background-transparent"
+            label="Transparent background"
+            checked={this.isBackgroundTransparent()}
+            onChange={this.toggleTransparentBackground}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  selectPreset = (preset) => {
+    this.setState({
+      width: preset.width,
+      height: preset.height,
+      preset: preset.name,
+    });
+  }
+
+  renderPresetBoxes = () => {
+    return (
+      <div className="preset-boxes">
+        {this.presets.map((preset,i) => {
+          return (
+            <ActionButton
+            buttonProps={{"aria-labelledby": "resolution-presets"}}
+            key={"preset" + i}
+            className="project-settings-modal-preset"
+            text={preset.name}
+            action={() => this.selectPreset(preset)}
+            color={this.state.preset === preset.name ? 'green' : 'tool'}
+            />
+          )
+        })}
+      </div>
+    );
+  }
+
+  renderPresets = () => {
+    return (
+      <div className={classNames("project-setting-element", this.props.isMobile && "mobile")}>
+        <label id="resolution-presets" className="project-settings-property-label">Resolution Presets</label>
+        <div className="project-settings-presets-container">
+          <div className="project-settings-presets-body-container">
+            {this.renderPresetBoxes()}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  renderPresetsMobile = () => {
+    return (
+      <div className={classNames("project-setting-element", "mobile")}>
+        <label id="resolution-presets" className="project-settings-property-label">Resolution Presets</label>
+        <div className="project-settings-presets-container">
+          <div className="project-settings-presets-body-container">
+            {this.renderPresetBoxes()}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   renderDesktop = () => {
     return (
         <div id="project-settings-interior-content">
-          {/* Body */}
           <div id="project-settings-modal-body">
             <div className="project-settings-modal-row">
               {this.renderNameObject()}
@@ -408,7 +455,6 @@ class ProjectSettings extends Component {
               {this.renderPresets()}
             </div>
           </div>
-          {/* Footer */}
           <div id="project-settings-modal-footer">
             <div className="project-settings-modal-cancel">
                 <ActionButton
@@ -434,7 +480,6 @@ class ProjectSettings extends Component {
   renderMobile = () => {
     return (
       <div id="project-settings-interior-content">
-        {/* Body */}
         <div id="project-settings-modal-body">
           <div className="project-settings-modal-row">
             {this.renderNameObject()}
@@ -452,24 +497,23 @@ class ProjectSettings extends Component {
             {this.renderSizeObjectMobile()}
           </div>
         </div>
-        {/* Footer */}
         <div id="project-settings-modal-footer">
           <div className="project-settings-modal-cancel mobile">
-            <ActionButton
-              className="project-settings-modal-button"
-              color='gray'
-              action={this.resetAndToggle}
-              text="Cancel"
-            />
-          </div>
-          <div className="project-settings-modal-accept mobile">
-            <ActionButton
-              className="project-settings-modal-button"
-              color='green'
-              action={this.acceptProjectSettings}
-              text="Apply"
-            />
-          </div>
+              <ActionButton
+                className="project-settings-modal-button"
+                color='gray'
+                action={this.resetAndToggle}
+                text="Cancel"
+                />
+            </div>
+            <div className="project-settings-modal-accept mobile">
+              <ActionButton
+                className="project-settings-modal-button"
+                color='green'
+                action={this.acceptProjectSettings}
+                text="Apply"
+                />
+            </div>
         </div>
       </div>
     );
@@ -478,8 +522,7 @@ class ProjectSettings extends Component {
   render() {
     if (this.props.isMobile) {
       return this.renderMobile();
-    }
-    else {
+    } else {
       return this.renderDesktop();
     }
   }
