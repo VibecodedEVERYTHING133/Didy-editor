@@ -101,9 +101,15 @@ export default function initializeDefaultFileHandlers() {
       input.type = 'file';
       input.style.display = 'none';
       args.accept && (input.accept = args.accept);
-      input.onchange = onChange;
+      input.onchange = (e) => {
+        onChange(e);
+        // Allow picking the same file twice in a row
+        setTimeout(() => { try { input.value = ''; } catch (err) {} }, 0);
+      };
       args.multiple && (input.multiple = "multiple");
       input.className = "wick-editor-hidden-file-input";
+      // Mobile browsers (iOS Safari especially) can ignore or drop inputs that aren't attached to the page.
+      (document.body || document.documentElement).appendChild(input);
 
       function clickInput() {
         input.click();

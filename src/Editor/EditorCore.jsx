@@ -976,6 +976,23 @@ class EditorCore extends Component {
                 this.projectDidChange({ actionName: "Add Asset" });
                 this.updateToast(videoToastID, {type: 'success', text: 'Imported ' + videoFile.name});
                 if (options.create) this.createImageFromAsset(clipAsset.uuid, options.location.x || 0, options.location.y || 0);
+
+                // Pull the audio track out as a sound asset
+                VideoImport.extractAudioFile(videoFile, (audioFile) => {
+                    if (!audioFile) {
+                        this.toast('No audio could be read from ' + videoFile.name, 'info');
+                        return;
+                    }
+                    this.project.importFile(audioFile, (soundAsset) => {
+                        if (!soundAsset) return;
+                        this.projectDidChange({ actionName: "Import Video Audio" });
+                        if (options.create) {
+                            this.addSoundToActiveFrame(soundAsset);
+                        } else {
+                            this.toast('Video audio added to your library. Drag it onto the timeline to play it.', 'info');
+                        }
+                    });
+                });
             },
             onError: (msg) => {
                 this.updateToast(videoToastID, {type: 'error', text: msg});

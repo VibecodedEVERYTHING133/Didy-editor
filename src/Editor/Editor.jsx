@@ -890,7 +890,7 @@ class Editor extends EditorCore {
   }
 
   handleAssetFileImport = (e) => {
-    this.createAssets(e.target.files, []);
+    this.createAssets(Array.from(e.target.files), []);
   }
 
   openProjectFileDialog = () => {

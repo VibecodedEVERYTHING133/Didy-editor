@@ -2,6 +2,8 @@
  * Imports a video file by sampling it into frames and building a Wick clip asset
  * (the same way animated GIFs are imported). Audio is not imported.
  */
+var toWav = require('audiobuffer-to-wav');
+
 const VIDEO_EXTENSIONS = ['.mp4', '.m4v', '.mov', '.webm', '.ogv'];
 const MAX_FRAMES = 300;   // safety cap so phones don't run out of memory
 const MAX_WIDTH = 640;    // frames are downscaled to this width
@@ -17,6 +19,33 @@ class VideoImport {
 
   static getExtensions () {
     return VIDEO_EXTENSIONS;
+  }
+
+  /**
+   * Decodes the audio track of a video file and returns it as a WAV File,
+   * or null if the video has no audio / the browser can't decode it.
+   */
+  static extractAudioFile (videoFile, callback) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { callback(null); return; }
+    var reader = new FileReader();
+    reader.onerror = () => callback(null);
+    reader.onload = () => {
+      var ctx = new AC();
+      var done = (audioBuffer) => {
+        try { ctx.close(); } catch (e) {}
+        if (!audioBuffer) { callback(null); return; }
+        var wav = toWav(audioBuffer);
+        var base = (videoFile.name || 'video').replace(/\.[^.]+$/, '');
+        callback(new File([wav], base + ' (audio).wav', {type: 'audio/wav'}));
+      };
+      try {
+        // Callback form works on old Safari too; promise form is used where available.
+        var p = ctx.decodeAudioData(reader.result, done, () => done(null));
+        if (p && p.catch) p.catch(() => done(null));
+      } catch (e) { done(null); }
+    };
+    reader.readAsArrayBuffer(videoFile);
   }
 
   static importVideoIntoProject (args) {
