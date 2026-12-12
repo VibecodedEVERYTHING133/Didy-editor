@@ -28,7 +28,7 @@ export const buildAtlasLayout = (frames, frameWidth, frameHeight, options = {}) 
       width: columns * frameWidth + (columns + 1) * padding,
       height: rows * frameHeight + (rows + 1) * padding,
       frames: pageFrames.map((frame, localIndex) => ({
-        ...frame,
+        src: frame.src,
         sourceIndex: start + localIndex,
         x: padding + (localIndex % columns) * (frameWidth + padding),
         y: padding + Math.floor(localIndex / columns) * (frameHeight + padding),
