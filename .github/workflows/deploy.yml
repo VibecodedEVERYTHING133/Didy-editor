@@ -6,12 +6,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
-# Do not cancel running deploys — rapid pushes were leaving only the
-# branch/Jekyll README online instead of the built editor.
 concurrency:
   group: pages-editor
   cancel-in-progress: false
@@ -22,35 +20,52 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Emergency restore: these two files were corrupted on master by a bad
-      # upload. Pull known-good versions from commit f37150a before building.
+      # Restore EditorCore / Inspector if they were corrupted on master
       - name: Restore critical editor sources
         run: |
           set -e
           BASE="https://raw.githubusercontent.com/VibecodedEVERYTHING133/Didy-editor/f37150a15b0060016794afaba11a0b2a470ef2f4"
-          curl -fsSL "$BASE/src/Editor/EditorCore.jsx" -o src/Editor/EditorCore.jsx
-          curl -fsSL "$BASE/src/Editor/Panels/Inspector/Inspector.jsx" -o src/Editor/Panels/Inspector/Inspector.jsx
-          # Sanity check — must not be placeholder stubs
+          # Only overwrite if current files look like stubs (< 1KB)
+          if [ "$(wc -c < src/Editor/EditorCore.jsx)" -lt 1000 ]; then
+            curl -fsSL "$BASE/src/Editor/EditorCore.jsx" -o src/Editor/EditorCore.jsx
+            echo "Restored EditorCore.jsx"
+          fi
+          if [ "$(wc -c < src/Editor/Panels/Inspector/Inspector.jsx)" -lt 1000 ]; then
+            curl -fsSL "$BASE/src/Editor/Panels/Inspector/Inspector.jsx" -o src/Editor/Panels/Inspector/Inspector.jsx
+            echo "Restored Inspector.jsx"
+          fi
           test "$(wc -c < src/Editor/EditorCore.jsx)" -gt 10000
           test "$(wc -c < src/Editor/Panels/Inspector/Inspector.jsx)" -gt 10000
           grep -q "class EditorCore" src/Editor/EditorCore.jsx
           grep -q "class Inspector" src/Editor/Panels/Inspector/Inspector.jsx
-          echo "Restored EditorCore and Inspector OK"
 
       - uses: actions/setup-node@v4
         with:
           node-version: 18
+
       - name: Install dependencies
         run: npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+
       - name: Build editor + engine
         run: npm run build-pages
         env:
           NODE_PATH: src
           NODE_OPTIONS: --openssl-legacy-provider
           CI: "false"
+
+      # Prefer GitHub Actions Pages deployment
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build
+
+      # Also publish to gh-pages branch (works if Pages source is set to branch)
+      - name: Publish to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build
+          force_orphan: true
+          enable_jekyll: false
 
   deploy:
     needs: build
