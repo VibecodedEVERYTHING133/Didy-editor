@@ -70,7 +70,7 @@ class MobileInspector extends Component {
       'convertSelectionToButton': ["path", "text", "image", "multipath", "multiclip", "multicanvas"],
       'convertSelectionToClip': ["path", "text", "image", "multipath", "multiclip", "multicanvas"],
       'editTimeline': ["clip", "button"],
-      'addAssetToCanvas': ["imageasset"],
+      'addAssetToCanvas': ["imageasset", "svgasset"],
     }
 
     /**
@@ -91,6 +91,7 @@ class MobileInspector extends Component {
       "multitimeline": "Multi-Timeline",
       "multicanvas": "Multi-Canvas",
       "imageasset": "Image Asset",
+      "svgasset": "SVG Asset",
       "soundasset": "Sound Asset",
       "multiassetmixed": "Multi-Asset",
       "multisoundasset": "Multi-Asset Sound",
@@ -127,6 +128,7 @@ class MobileInspector extends Component {
       "multitimeline": [],
       "multicanvas": ['transform'],
       "imageasset": ['assetSettings', 'name'],
+      "svgasset": ['assetSettings', 'name'],
       "soundasset": ['assetSettings', 'name'],
       "multiassetmixed": ['assetSettings'],
       "multisoundasset": ['assetSettings'],
@@ -455,7 +457,7 @@ class MobileInspector extends Component {
    */
   renderAssetPreview = () => {
     let selectionType = this.props.getSelectionType();
-    if (selectionType === 'imageasset') {
+    if (selectionType === 'imageasset' || selectionType === 'svgasset') {
       return (
         <InspectorImagePreview
           src={this.getSelectionAttribute('src')}

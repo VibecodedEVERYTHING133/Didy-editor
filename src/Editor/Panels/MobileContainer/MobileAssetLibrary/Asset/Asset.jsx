@@ -59,7 +59,7 @@ class Asset extends Component {
     } else if (classname === "FontAsset") {
       return "font"
     } else if (classname === "SVGAsset") {
-      return "svg"
+      return "image"
     }  else {
       return "asset";
     }
