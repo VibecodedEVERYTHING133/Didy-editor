@@ -36,6 +36,9 @@ jobs:
       - name: Wire visual easing curve picker
         run: python3 scripts/wire-easing-picker.py
 
+      - name: SVG groups + video audio as clips
+        run: python3 scripts/wire-svg-video-clips.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: 18
