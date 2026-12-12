@@ -23,6 +23,7 @@ import WickModal from 'Editor/Modals/WickModal/WickModal';
 import WickInput from 'Editor/Util/WickInput/WickInput';
 import ObjectInfo from '../Util/ObjectInfo/ObjectInfo';
 import TabbedInterface from 'Editor/Util/TabbedInterface/TabbedInterface';
+import SpriteSheetExport from './SpriteSheetExport';
 
 import './_exportoptions.scss';
 
@@ -418,6 +419,7 @@ class ExportOptions extends Component {
               </div>
             </div>
           </div>
+          <SpriteSheetExport project={this.props.project} />
           {this.renderAdvancedOptions()}
         </div>
       );
