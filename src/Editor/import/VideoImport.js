@@ -32,7 +32,10 @@ class VideoImport {
     reader.onerror = () => callback(null);
     reader.onload = () => {
       var ctx = new AC();
+      var finished = false;
       var done = (audioBuffer) => {
+        if (finished) return;
+        finished = true;
         try { ctx.close(); } catch (e) {}
         if (!audioBuffer) { callback(null); return; }
         var wav = toWav(audioBuffer);
