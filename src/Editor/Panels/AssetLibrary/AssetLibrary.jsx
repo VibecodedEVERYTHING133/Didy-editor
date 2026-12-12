@@ -62,7 +62,7 @@ class AssetLibrary extends Component {
       <Asset
        key={i}
        asset={assetObject}
-       project={this.props.project}
+       project={this.props.projectData}
        isSelected={this.props.isObjectSelected(assetObject)}
        onClick={() => {
          this.props.clearSelection();
