@@ -110,9 +110,24 @@ export default class SpriteSheetExport extends Component {
       onProgress: () => {},
       onFinish: async (renderedFrames) => {
         try {
+          const selectedFrames = [];
+          const mappedAnimations = this.state.animations.map((animation) => {
+            const start = selectedFrames.length;
+            for (let index = animation.start; index <= animation.end; index += 1) {
+              if (renderedFrames[index]) selectedFrames.push(renderedFrames[index]);
+            }
+            return {
+              ...animation,
+              start,
+              end: selectedFrames.length - 1,
+            };
+          }).filter((animation) => animation.end >= animation.start);
+
+          if (!selectedFrames.length) throw new Error('The selected animation ranges contain no rendered frames.');
+
           const files = await renderSpriteSheetFiles({
-            frames: renderedFrames,
-            animations: this.state.animations,
+            frames: selectedFrames,
+            animations: mappedAnimations,
             width: project.width,
             height: project.height,
             format: this.state.format,
