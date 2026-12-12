@@ -84,6 +84,10 @@ Wick.SVGAsset = class extends Wick.FileAsset {
                 });
             } else if (item instanceof paper.Group) {
                 wickItem = new Wick.Clip();
+                // Keep the group's name (SVG id) as the clip's identifier so parts are easy to script.
+                if (item.name && /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(item.name) && !/^layer/i.test(item.name)) {
+                    try { wickItem.identifier = item.name; } catch (eId) {}
+                }
                 var wickObjects = [];
                 var layers = [];
                 var groupChildren = Array.from(item.children || []);

@@ -117,9 +117,9 @@ class Asset extends Component {
       }
     } else {
       // Dropped an asset from the asset library — place at canvas center
-      var project = this.props.project;
-      var cx = project ? project.width / 2 : 0;
-      var cy = project ? project.height / 2 : 0;
+      var project = (this.props.asset && this.props.asset.project) || window.editor && window.editor.project;
+      var cx = project && isFinite(project.width) ? project.width / 2 : 0;
+      var cy = project && isFinite(project.height) ? project.height / 2 : 0;
       this.props.createImageFromAsset(draggedItem.uuid, cx, cy, true);
     }
   }

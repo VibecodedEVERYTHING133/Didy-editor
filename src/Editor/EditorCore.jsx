@@ -813,7 +813,7 @@ class EditorCore extends Component {
    * @param {number} y - The y location of the image after creation in relation to the window.
    * @param {boolean} isCanvasSpace - If not set to true, x and y will be converted from screen space to canvas space
    */
-  createImageFromAsset = (uuid, x, y, isCanvasSpace) => {
+  createImageFromAsset = (uuid, x, y, isCanvasSpace, skipGrouping) => {
     // convert screen position to wick project position
     let paper = this.project.view.paper;
     let dropPoint = new paper.Point();
@@ -837,9 +837,14 @@ class EditorCore extends Component {
         this.projectDidChange({ actionName: "Create Clip Instance From Asset"});
       });
     } else if (obj instanceof window.Wick.SVGAsset) {
-      this.project.createSVGInstanceFromAsset(window.Wick.ObjectCache.getObjectByUUID(uuid), dropPoint.x, dropPoint.y, svg => {
-        this.projectDidChange({ actionName: "Create SVG Instance From Asset"});
-      });
+      if (skipGrouping) {
+        this.project.createSVGInstanceFromAsset(obj, dropPoint.x, dropPoint.y, svg => {
+          this.projectDidChange({ actionName: "Create SVG Instance From Asset"});
+        });
+      } else {
+        // Let the person pick which parts belong together first.
+        this.setState({ svgGrouping: { uuid: uuid, x: dropPoint.x, y: dropPoint.y } });
+      }
     } else {
       console.error('object is not an ImageAsset or a ClipAsset')
     }
@@ -848,6 +853,36 @@ class EditorCore extends Component {
  /**
   * Creates an instance of the selected asset at the center of the canvas
   */
+  /**
+   * Closes the "Group SVG parts" screen.
+   */
+  closeSVGGrouping = () => {
+    this.setState({ svgGrouping: null });
+  }
+
+  /**
+   * Adds an SVG to the canvas using a regrouped copy of its source (from the "Group SVG parts" screen).
+   * Each group becomes its own clip, loose parts become paths.
+   */
+  placeGroupedSVG = (uuid, groupedSrc, x, y) => {
+    let asset = window.Wick.ObjectCache.getObjectByUUID(uuid);
+    if (!asset) { this.setState({ svgGrouping: null }); return; }
+    // Wait until the grouping screen is gone: its elements carry the same ids as the groups, and
+    // the editor refuses identifiers that match elements on the page.
+    this.setState({ svgGrouping: null }, () => {
+      let temp = new window.Wick.SVGAsset({ filename: asset.filename, src: groupedSrc });
+      this.project.createSVGInstanceFromAsset(temp, x, y, svg => {
+        if (svg instanceof window.Wick.Clip) {
+          // Unwrap the outer clip so each group sits on the stage as its own clip.
+          this.project.selection.clear();
+          this.project.selection.select(svg);
+          this.project.breakApartSelection();
+        }
+        this.projectDidChange({ actionName: "Create SVG Instance From Asset"});
+      });
+    });
+  }
+
   createInstanceOfSelectedAsset = () => {
     let uuid = this.project.selection.getSelectedObject().uuid;
     this.createImageFromAsset(uuid, this.project.width/2, this.project.height/2, true);

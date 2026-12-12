@@ -24,6 +24,7 @@ import { ToastContainer } from 'react-toastify';
 import { GlobalHotKeys } from 'react-hotkeys';
 import ErrorPage from './Util/ErrorPage';
 import ModalHandler from './Modals/ModalHandler/ModalHandler';
+import SVGGroupingModal from './Modals/SVGGroupingModal/SVGGroupingModal';
 import { Hook, Unhook } from 'console-feed';
 
 /**
@@ -61,6 +62,17 @@ export default function EditorWrapper(props) {
                 keyMap={props.editor.getKeyMap()}
                 handlers={props.editor.getKeyHandlers()} />
             <div id="editor" className="theme-default">
+                {props.editor.state.svgGrouping && (() => {
+                    const g = props.editor.state.svgGrouping;
+                    return (
+                        <SVGGroupingModal
+                            key={g.uuid + '-' + g.x + '-' + g.y}
+                            asset={window.Wick.ObjectCache.getObjectByUUID(g.uuid)}
+                            onContinue={(src) => props.editor.placeGroupedSVG(g.uuid, src, g.x, g.y)}
+                            onSkip={() => { props.editor.closeSVGGrouping(); props.editor.createImageFromAsset(g.uuid, g.x, g.y, true, true); }}
+                            onCancel={props.editor.closeSVGGrouping} />
+                    );
+                })()}
                 <ModalHandler
                     getRenderSize={props.editor.getRenderSize}
                     activeModalName={props.editor.state.activeModalName}
