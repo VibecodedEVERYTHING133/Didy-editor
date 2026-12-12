@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Separate Position/Rotation/Scale/Opacity into independent tween channels."""
+"""Separate Position/Rotation/Scale/Opacity into independent tween channels + fix hit targets."""
 from pathlib import Path
 
 tw = Path('engine/src/base/Tween.js')
 if tw.exists():
     t = tw.read_text()
-    if 'keyedProps' not in t and '_keyedProps' not in t:
+    if '_keyedProps' not in t:
         t = t.replace(
             "        this._originalLayerIndex = -1;\n    }",
             """        this._originalLayerIndex = -1;
-        // Which transform channels this keyframe actually owns (independent tracks)
         this._keyedProps = args.keyedProps || {
             x: true, y: true, scaleX: true, scaleY: true,
             rotation: true, shear: true, opacity: true
@@ -101,7 +100,8 @@ if tw.exists():
 fr = Path('engine/src/base/Frame.js')
 if fr.exists():
     t = fr.read_text()
-    old = """    getActiveTween() {
+    if 'setPropertyKeyframe' not in t:
+        old = """    getActiveTween() {
         if (!this.parentTimeline) return null;
 
         var playheadPosition = this.getRelativePlayheadPosition();
@@ -124,7 +124,7 @@ if fr.exists():
             return null;
         }
     }"""
-    new = """    getActiveTween() {
+        new = """    getActiveTween() {
         if (!this.parentTimeline) return null;
 
         var playheadPosition = this.getRelativePlayheadPosition();
@@ -133,7 +133,6 @@ if fr.exists():
         });
         if (!all.length) return null;
 
-        // Build a composite tween by interpolating EACH property from its own keyframes.
         var propNames = ['x', 'y', 'scaleX', 'scaleY', 'rotation', 'shear', 'opacity'];
         var result = new Wick.Tween({ playheadPosition: playheadPosition });
         var any = false;
@@ -155,25 +154,24 @@ if fr.exists():
 
             var behind = null;
             var front = null;
+            var exact = null;
             for (var i = 0; i < channel.length; i++) {
                 var tw = channel[i];
-                if (tw.playheadPosition === playheadPosition) {
-                    result.transformation[propName] = tw.transformation[propName];
-                    return;
-                }
+                if (tw.playheadPosition === playheadPosition) exact = tw;
                 if (tw.playheadPosition < playheadPosition) behind = tw;
                 if (tw.playheadPosition > playheadPosition && !front) front = tw;
             }
-
+            if (exact) {
+                result.transformation[propName] = exact.transformation[propName];
+                return;
+            }
             if (behind && front) {
-                var t = (playheadPosition - behind.playheadPosition) / (front.playheadPosition - behind.playheadPosition);
+                var tnorm = (playheadPosition - behind.playheadPosition) / (front.playheadPosition - behind.playheadPosition);
                 var ease = behind._getTweenFunction ? behind._getTweenFunction() : function (x) { return x; };
-                var tt = ease(t);
+                var tt = ease(tnorm);
                 var valA = behind.transformation[propName];
                 var valB = front.transformation[propName];
-                if (propName === 'rotation') {
-                    valB += (behind.fullRotations || 0) * 360;
-                }
+                if (propName === 'rotation') valB += (behind.fullRotations || 0) * 360;
                 result.transformation[propName] = valA + (valB - valA) * tt;
             } else if (behind) {
                 result.transformation[propName] = behind.transformation[propName];
@@ -189,12 +187,8 @@ if fr.exists():
             var seekForwardsTween = this.seekTweenInFront(playheadPosition);
             if (seekBackwardsTween && seekForwardsTween) {
                 return Wick.Tween.interpolate(seekBackwardsTween, seekForwardsTween, playheadPosition);
-            } else if (seekForwardsTween) {
-                return seekForwardsTween;
-            } else if (seekBackwardsTween) {
-                return seekBackwardsTween;
             }
-            return null;
+            return seekForwardsTween || seekBackwardsTween || null;
         }
 
         result.keyedProps = keyedOut;
@@ -209,23 +203,25 @@ if fr.exists():
         var props = groups[groupName];
         if (!props) return null;
 
-        var existing = this.getTweenAtPosition(playheadPosition);
-        var active = this.getActiveTween();
-        var baseT = (active && active.transformation)
-            ? active.transformation.copy()
-            : new Wick.Transformation();
+        playheadPosition = Math.max(1, Math.min(this.length || 1, playheadPosition | 0));
 
+        var existing = this.getTweenAtPosition(playheadPosition);
+        var baseT = new Wick.Transformation();
         if (this.clips && this.clips[0] && this.clips[0].transformation) {
             baseT = this.clips[0].transformation.copy();
+        } else {
+            var active = this.getActiveTween();
+            if (active && active.transformation) baseT = active.transformation.copy();
         }
 
         if (existing) {
-            var k = Object.assign({}, existing.keyedProps);
+            var k = Object.assign({
+                x: false, y: false, scaleX: false, scaleY: false,
+                rotation: false, shear: false, opacity: false
+            }, existing.keyedProps || {});
             props.forEach(function (p) { k[p] = true; });
             existing.keyedProps = k;
-            props.forEach(function (p) {
-                existing.transformation[p] = baseT[p];
-            });
+            props.forEach(function (p) { existing.transformation[p] = baseT[p]; });
             return existing;
         }
 
@@ -242,18 +238,91 @@ if fr.exists():
         this.addTween(tween);
         return tween;
     }"""
-    if old in t:
-        t = t.replace(old, new)
-        fr.write_text(t)
-        print('Frame.js independent getActiveTween + setPropertyKeyframe')
-    elif 'setPropertyKeyframe' in t:
-        print('Frame.js already has setPropertyKeyframe')
+        if old in t:
+            fr.write_text(t.replace(old, new))
+            print('Frame.js getActiveTween + setPropertyKeyframe')
+        else:
+            print('WARNING Frame.js pattern miss')
     else:
-        print('WARNING Frame.js getActiveTween not found')
+        print('Frame.js already patched')
 
 fg = Path('engine/src/gui/Frame.js')
 if fg.exists():
     t = fg.read_text()
+
+    old_bounds = """    get bounds () {
+        // Notice the slight addition of 1px on the left and right sides
+        // This prevents issues where you can create frames in between other frames.
+        return {
+            x: -1,
+            y: 0,
+            width: this.model.length * this.gridCellWidth + 1,
+            height: this.gridCellHeight + 1,
+        };
+    }"""
+    new_bounds = """    get bounds () {
+        var h = this.gridCellHeight + 1;
+        try {
+            if (typeof Wick.GUIElement.getTimelineStyle === 'function'
+                && Wick.GUIElement.getTimelineStyle() === 'modern'
+                && this.model.parentLayer && this.model.parentLayer.isActive
+                && Wick.GUIElement.PROP_TRACKS) {
+                h = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT
+                    + Wick.GUIElement.PROP_TRACKS.length * (Wick.GUIElement.PROP_ROW_HEIGHT || 16)
+                    + 1;
+            }
+        } catch (e) {}
+        return {
+            x: -1,
+            y: 0,
+            width: this.model.length * this.gridCellWidth + 1,
+            height: h,
+        };
+    }"""
+    if old_bounds in t:
+        t = t.replace(old_bounds, new_bounds)
+        print('Frame GUI: expanded bounds')
+    elif 'PROP_TRACKS.length * (Wick.GUIElement.PROP_ROW_HEIGHT' in t:
+        print('Frame GUI bounds already expanded')
+    else:
+        print('WARNING bounds not patched')
+
+    if 'setPropertyKeyframe' not in t and 'onMouseDown (e) {' in t:
+        t = t.replace(
+            '    onMouseDown (e) {',
+            """    onMouseDown (e) {
+        try {
+            if (typeof Wick.GUIElement.getTimelineStyle === 'function'
+                && Wick.GUIElement.getTimelineStyle() === 'modern'
+                && this.model.parentLayer && this.model.parentLayer.isActive
+                && Wick.GUIElement.PROP_TRACKS
+                && this.model.setPropertyKeyframe) {
+                var rowH = Wick.GUIElement.PROP_ROW_HEIGHT || 16;
+                var baseH = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT;
+                var localY = this.localMouse.y;
+                if (localY >= baseH) {
+                    var ti = Math.floor((localY - baseH) / rowH);
+                    var tracks = Wick.GUIElement.PROP_TRACKS;
+                    if (ti >= 0 && ti < tracks.length) {
+                        var col = Math.floor(this.localMouse.x / this.gridCellWidth);
+                        var rel = col + 1;
+                        if (rel < 1) rel = 1;
+                        if (rel > this.model.length) rel = this.model.length;
+                        this.model.setPropertyKeyframe(tracks[ti], rel);
+                        if (this.model.applyTweenTransforms) this.model.applyTweenTransforms();
+                        this.projectWasModified();
+                        return;
+                    }
+                }
+            }
+        } catch (err) { console.warn(err); }
+""",
+            1,
+        )
+        print('Frame GUI: property click')
+    elif 'setPropertyKeyframe' in t:
+        print('Frame GUI click already present')
+
     if 'groupKeysProperty' not in t and 'PROP_TRACKS' in t:
         old_loop = """            this.model.tweens.forEach(function (tween) {
                 var tx = (tween.playheadPosition - 1) * this.gridCellWidth + this.gridCellWidth / 2;
@@ -271,11 +340,7 @@ if fg.exists():
         new_loop = """            this.model.tweens.forEach(function (tween) {
                 var tx = (tween.playheadPosition - 1) * this.gridCellWidth + this.gridCellWidth / 2;
                 tracks.forEach(function (name, ti) {
-                    var show = true;
-                    if (Wick.Tween.groupKeysProperty) {
-                        show = Wick.Tween.groupKeysProperty(tween, name);
-                    }
-                    if (!show) return;
+                    if (Wick.Tween.groupKeysProperty && !Wick.Tween.groupKeysProperty(tween, name)) return;
                     var ty = baseH + ti * rowH + rowH / 2;
                     ctx.save();
                     ctx.translate(tx, ty);
@@ -288,44 +353,9 @@ if fg.exists():
             }.bind(this));"""
         if old_loop in t:
             t = t.replace(old_loop, new_loop)
-            print('Frame GUI: keyed-only marks')
-        else:
-            print('Frame GUI mark loop pattern miss')
+            print('Frame GUI: keyed marks')
 
-        if 'setPropertyKeyframe' not in t and 'onMouseDown' in t:
-            if '    onMouseDown (e) {' in t and '_propTrackClick' not in t:
-                t = t.replace(
-                    '    onMouseDown (e) {',
-                    """    onMouseDown (e) {
-        // Property-track click: create separated tween for that channel only
-        if (typeof Wick.GUIElement.getTimelineStyle === 'function'
-            && Wick.GUIElement.getTimelineStyle() === 'modern'
-            && this.model.parentLayer && this.model.parentLayer.isActive
-            && Wick.GUIElement.PROP_TRACKS) {
-            var rowH = Wick.GUIElement.PROP_ROW_HEIGHT || 16;
-            var baseH = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT;
-            var localY = this.localMouse.y;
-            if (localY >= baseH) {
-                var ti = Math.floor((localY - baseH) / rowH);
-                var tracks = Wick.GUIElement.PROP_TRACKS;
-                if (ti >= 0 && ti < tracks.length && this.model.setPropertyKeyframe) {
-                    var col = Math.floor(this.localMouse.x / this.gridCellWidth);
-                    var ph = this.model.start + col;
-                    var rel = ph - this.model.start + 1;
-                    if (rel < 1) rel = 1;
-                    if (rel > this.model.length) rel = this.model.length;
-                    this.model.setPropertyKeyframe(tracks[ti], rel);
-                    this.projectWasModified();
-                    return;
-                }
-            }
-        }
-""",
-                    1,
-                )
-                print('Frame GUI: property track click')
-        fg.write_text(t)
-    else:
-        print('Frame GUI ok or no PROP_TRACKS yet')
+    fg.write_text(t)
+    print('Frame GUI written')
 
 print('Done separated prop tweens')
