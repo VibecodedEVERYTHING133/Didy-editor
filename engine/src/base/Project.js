@@ -676,6 +676,9 @@ Wick.Project = class extends Wick.Base {
         } else if (file.file && typeof file.file === 'string') {
             extension = file.file.split('.').pop();
         }
+        // Valid extension lists include the leading dot, so normalize to match them.
+        // (Phones often report an empty MIME type, which made SVG imports fail.)
+        extension = '.' + extension.toLowerCase();
 
         let asset = undefined;
         if (imageTypes.indexOf(type) !== -1 || imageExtensions.indexOf(extension) !== -1) {

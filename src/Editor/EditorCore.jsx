@@ -22,6 +22,7 @@ import queryString from 'query-string';
 import VideoExport from './export/VideoExport';
 import GIFExport from './export/GIFExport';
 import GIFImport from './import/GIFImport';
+import VideoImport from './import/VideoImport';
 import AudioExport from './export/AudioExport';
 
 class EditorCore extends Component {
@@ -963,6 +964,21 @@ class EditorCore extends Component {
                 this.project.addAsset(gifAsset);
                 this.projectDidChange({ actionName: "Add Asset" });
                 if (options.create) this.createImageFromAsset(gifAsset.uuid, options.location.x || 0, options.location.y || 0);
+            }});
+      } else if (VideoImport.isVideoFile(acceptedFiles[i])) {
+        var videoFile = acceptedFiles[i];
+        let videoToastID = this.toast('Converting video to frames: ' + videoFile.name, 'info');
+        VideoImport.importVideoIntoProject({
+            videoFile: videoFile,
+            project: this.project,
+            onFinish: (clipAsset) => {
+                this.project.addAsset(clipAsset);
+                this.projectDidChange({ actionName: "Add Asset" });
+                this.updateToast(videoToastID, {type: 'success', text: 'Imported ' + videoFile.name});
+                if (options.create) this.createImageFromAsset(clipAsset.uuid, options.location.x || 0, options.location.y || 0);
+            },
+            onError: (msg) => {
+                this.updateToast(videoToastID, {type: 'error', text: msg});
             }});
       } else {
         var file = acceptedFiles[i];

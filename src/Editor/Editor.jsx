@@ -17,6 +17,7 @@
  * along with Wick Editor.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import VideoImport from './import/VideoImport';
 import React from 'react';
 
 import './_editor.scss';
@@ -170,7 +171,7 @@ class Editor extends EditorCore {
 
     // Wick file input
     this.openAssetFileFromClient = window.createFileInput({
-      accept: window.Wick.FileAsset.getValidExtensions().join(', '),
+      accept: window.Wick.FileAsset.getValidExtensions().concat(VideoImport.getExtensions()).concat(['video/*', 'image/svg+xml']).join(', '),
       onChange: this.handleAssetFileImport,
       multiple: true,
     });
