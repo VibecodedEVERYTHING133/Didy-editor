@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Clip export as its own Export tab + modern layer colors."""
+"""Clip export as its own Export tab + modern layer colors. Safe (no destructive deletes)."""
 from pathlib import Path
-import re
 
 ly = Path('engine/src/gui/Layer.js')
 if ly.exists():
     t = ly.read_text()
-    if 'MODERN_LAYER_ACTIVE' not in t and 'getTimelineStyle' not in t:
+    if 'getTimelineStyle' not in t and 'MODERN_LAYER_ACTIVE' not in t:
         old = """        // Body
         if (this.model.hidden) {
             ctx.fillStyle = Wick.GUIElement.LAYER_LABEL_HIDDEN_FILL_COLOR;
@@ -28,7 +27,7 @@ if ly.exists():
             ly.write_text(t.replace(old, new))
             print('Layer.js modern colors')
         else:
-            print('WARNING Layer.js')
+            print('Layer.js pattern skip')
     else:
         print('Layer.js ok')
 
@@ -49,24 +48,8 @@ if ge.exists():
 eo = Path('src/Editor/Modals/ExportOptions/ExportOptions.jsx')
 if eo.exists():
     t = eo.read_text()
-    t2 = re.sub(
-        r"\n\s*<div className=\{classNames\(\"export-info-item\"[\s\S]*?Export Selected Clip[\s\S]*?</div>\s*</div>",
-        "",
-        t,
-        count=1,
-    )
-    if t2 != t:
-        t = t2
-        print('Removed Animation-tab clip card')
-    t2 = re.sub(
-        r"\n\s*<div style=\{\{marginTop: 12, padding: 10, border: '1px solid rgba\(255,255,255,0\.12\)'[\s\S]*?Export Selected Clip[\s\S]*?</div>",
-        "",
-        t,
-        count=1,
-    )
-    if t2 != t:
-        t = t2
-        print('Removed floating clip button')
+    if 'renderGifObject = () => {\n    return (\n\n        </div>' in t or 'renderGifObject = () => {\n    return (\n\n' in t:
+        raise SystemExit('ExportOptions.jsx is corrupted; aborting clip-tab wire')
 
     if "type === 'CLIP'" not in t:
         t = t.replace(
@@ -110,10 +93,10 @@ if eo.exists():
         t = t.replace('  renderDesktop = () => {', method + '  renderDesktop = () => {', 1)
         print('renderClipInfo')
 
-    if 'renderClipInfo()' not in t:
+    if 'this.renderClipInfo()' not in t and 'renderClipInfo && this.renderClipInfo' not in t:
         t = t.replace(
             "{ allowedExportTypes.indexOf('Images') > -1 && this.renderImageInfo()}",
-            "{ allowedExportTypes.indexOf('Images') > -1 && this.renderImageInfo()}\n              {this.renderClipInfo && this.renderClipInfo()}",
+            "{ allowedExportTypes.indexOf('Images') > -1 && this.renderImageInfo()}\n              {this.renderClipInfo()}",
         )
         t = t.replace(
             "tabNames={allowedExportTypes}",
