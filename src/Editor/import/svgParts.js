@@ -56,13 +56,11 @@ function drawableChildren (el) {
  * Returns { leaves: Element[], groups: [{name, idx: number[]}] }
  */
 export function analyze (svg) {
-  // Look through wrapper groups (e.g. a single Inkscape layer holding everything).
   var container = svg;
   for (var guard = 0; guard < 10; guard++) {
     var kids = drawableChildren(container);
     if (kids.length === 1 && ln(kids[0]) === 'g') container = kids[0];
     else if (kids.length > 0 && kids.every(k => ln(k) === 'g' && k.getAttribute('inkscape:groupmode') === 'layer')) {
-      // several layers: treat each layer's children as the top level
       var flat = [];
       kids.forEach(k => { flat = flat.concat(drawableChildren(k)); });
       container = { children: flat, _flat: true };
@@ -100,7 +98,6 @@ export function analyze (svg) {
     }
   });
 
-  // Keep document order for leaves (group members stay contiguous this way, which is fine).
   return { leaves: leaves, groups: groups };
 }
 
@@ -133,9 +130,16 @@ export function bakeLeaf (leaf, root) {
   var css = BAKED_STYLES.map(p => cs.getPropertyValue(p) ? p + ':' + cs.getPropertyValue(p) : '').filter(Boolean);
   var op = ancestorOpacity(leaf, root);
   if (op !== 1) css.push('opacity:' + op);
-  ['filter', 'cursor', 'pointer-events'].forEach(prop => clone.style.removeProperty(prop)); // editor-only highlight styles
+  ['filter', 'cursor', 'pointer-events'].forEach(prop => clone.style.removeProperty(prop));
   var existing = clone.getAttribute('style');
   clone.setAttribute('style', (existing ? existing + ';' : '') + css.join(';'));
+  // Prevent SVG clip/mask from becoming a hard crop box on the stage
+  clone.removeAttribute('clip-path');
+  clone.removeAttribute('mask');
+  clone.querySelectorAll('[clip-path], [mask]').forEach(function (el) {
+    el.removeAttribute('clip-path');
+    el.removeAttribute('mask');
+  });
   return clone;
 }
 
@@ -143,8 +147,9 @@ function sharedDefs (root) {
   var defs = document.createElementNS(NS, 'defs');
   Array.prototype.forEach.call(root.querySelectorAll('*'), el => {
     if (NON_DRAWN.indexOf(ln(el)) === -1) return;
-    if (['metadata', 'title', 'desc', 'namedview', 'script'].indexOf(ln(el)) !== -1) return;
-    if (inNonDrawn(el, root)) return;      // nested inside another defs-like element, copied with its parent
+    // Skip clip/mask definitions — they crop parts when moved off the original box
+    if (['metadata', 'title', 'desc', 'namedview', 'script', 'clipPath', 'mask'].indexOf(ln(el)) !== -1) return;
+    if (inNonDrawn(el, root)) return;
     defs.appendChild(el.cloneNode(true));
   });
   return defs;
