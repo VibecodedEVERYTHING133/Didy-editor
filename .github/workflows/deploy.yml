@@ -42,6 +42,9 @@ jobs:
       - name: Modern timeline + clip export
         run: python3 scripts/wire-timeline-modern.py
 
+      - name: Clip export tab + modern layers
+        run: python3 scripts/wire-clip-tab.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: 18
