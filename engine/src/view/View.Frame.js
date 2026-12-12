@@ -18,10 +18,6 @@
  */
 
 Wick.View.Frame = class extends Wick.View {
-    /**
-     * A multiplier for the resolution for the rasterization process.
-     * E.g. a multiplier of 2 will make a path 100 pixels wide rasterize into an image 200 pixels wide.
-     */
     static get RASTERIZE_RESOLUTION_MODIFIER() {
         return 1;
     }
@@ -30,9 +26,6 @@ Wick.View.Frame = class extends Wick.View {
         return Wick.View.Frame.RASTERIZE_RESOLUTION_MODIFIER / window.devicePixelRatio;
     }
 
-    /**
-     * Create a frame view.
-     */
     constructor() {
         super();
 
@@ -41,16 +34,10 @@ Wick.View.Frame = class extends Wick.View {
 
     }
 
-    /**
-     * Write the changes made to the view to the frame.
-     */
     applyChanges() {
         this._applyDrawableChanges();
     }
 
-    /**
-     * Update the view based on the model
-     */
     render() {
         this._renderObjects();
     }
@@ -60,9 +47,6 @@ Wick.View.Frame = class extends Wick.View {
         this.objectsLayer.data.wickType = 'clipsandpaths';
         this.objectsLayer.removeChildren();
 
-        // Remove placeholder paths if
-        // 1) this frame is focused, or
-        // 2) the project is playing
         if(this.model.parentClip.isFocus || (this.model.project&&this.model.project.playing)) {
             this.model.paths.forEach(path => {
                 if(path.isPlaceholder) {
@@ -81,6 +65,83 @@ Wick.View.Frame = class extends Wick.View {
         });
 
         this.objectsLayer.addChildren(children);
+
+        // Motion-path preview for tweens (shows how objects will move)
+        this._renderTweenMotionPath();
+    }
+
+    _renderTweenMotionPath() {
+        try {
+            if (!this.model || !this.model.project) return;
+            if (this.model.project.playing) return;
+            if (!this.model.parentClip || !this.model.parentClip.isFocus) return;
+
+            var tweens = (this.model.tweens || []).slice().sort(function (a, b) {
+                return a.playheadPosition - b.playheadPosition;
+            });
+            if (tweens.length < 2) return;
+
+            var paper = this.paper;
+            var group = new paper.Group({ insert: false });
+            group.data = group.data || {};
+            group.data.wickType = 'gui';
+            group.locked = true;
+
+            for (var i = 0; i < tweens.length - 1; i++) {
+                var a = tweens[i];
+                var b = tweens[i + 1];
+                var samples = [];
+                var steps = Math.max(8, Math.min(48, (b.playheadPosition - a.playheadPosition) * 4));
+                for (var s = 0; s <= steps; s++) {
+                    var ph = a.playheadPosition + (b.playheadPosition - a.playheadPosition) * (s / steps);
+                    var mid = Wick.Tween.interpolate(a, b, ph);
+                    samples.push(new paper.Point(mid.transformation.x, mid.transformation.y));
+                }
+                var path = new paper.Path({
+                    segments: samples,
+                    insert: false,
+                });
+                path.strokeColor = new paper.Color(0.1, 0.85, 0.65, 0.85);
+                path.strokeWidth = 2;
+                path.dashArray = [6, 4];
+                path.strokeCap = 'round';
+                path.data = { wickType: 'gui' };
+                group.addChild(path);
+
+                ;[a, b].forEach(function (tw) {
+                    var dot = new paper.Path.Circle({
+                        center: [tw.transformation.x, tw.transformation.y],
+                        radius: 4,
+                        insert: false,
+                    });
+                    dot.fillColor = new paper.Color(0.1, 0.85, 0.65, 0.95);
+                    dot.strokeColor = new paper.Color(1, 1, 1, 0.9);
+                    dot.strokeWidth = 1;
+                    dot.data = { wickType: 'gui' };
+                    group.addChild(dot);
+                });
+
+                var last = samples[samples.length - 1];
+                var prev = samples[Math.max(0, samples.length - 3)];
+                var angle = Math.atan2(last.y - prev.y, last.x - prev.x);
+                var arrow = new paper.Path({
+                    segments: [
+                        [last.x, last.y],
+                        [last.x - 10 * Math.cos(angle - 0.4), last.y - 10 * Math.sin(angle - 0.4)],
+                        [last.x - 10 * Math.cos(angle + 0.4), last.y - 10 * Math.sin(angle + 0.4)],
+                    ],
+                    closed: true,
+                    insert: false,
+                });
+                arrow.fillColor = new paper.Color(0.1, 0.85, 0.65, 0.9);
+                arrow.data = { wickType: 'gui' };
+                group.addChild(arrow);
+            }
+
+            this.objectsLayer.addChild(group);
+        } catch (e) {
+            console.warn('Tween motion path render skipped', e);
+        }
     }
 
     _applyDrawableChanges() {
@@ -89,16 +150,12 @@ Wick.View.Frame = class extends Wick.View {
             return path instanceof Wick.Path && path.isDynamicText;
         }).forEach(path => {
             path.view.item.bringToFront();
-        }); // Clear all WickPaths from the frame
-
-        // Reorder clips
-        var drawables = this.model.drawable.concat([]);
-        drawables.forEach(drawable => {
-            // should realkly be remove child
-            this.model.removeClip(drawable);
         });
 
-
+        var drawables = this.model.drawable.concat([]);
+        drawables.forEach(drawable => {
+            this.model.removeClip(drawable);
+        });
 
         this.objectsLayer.children.filter(child => {
             return child.data.wickType !== 'gui';
@@ -120,9 +177,7 @@ Wick.View.Frame = class extends Wick.View {
                 wickPath.identifier = originalWickPath ? originalWickPath.identifier : null;
                 child.name = wickPath.uuid;
             }
-        }); // Update clip transforms
-
-
+        });
 
         this.objectsLayer.children.filter(child => {
             return child.data.wickType !== 'gui';
@@ -142,18 +197,5 @@ Wick.View.Frame = class extends Wick.View {
                 wickClip.pivot = [child.pivot.x, child.pivot.y];
             }
         });
-
-        /*
-        var originalWickPath = child.data.wickUUID ? Wick.ObjectCache.getObjectByUUID(child.data.wickUUID) : null;
-        var pathJSON = Wick.View.Path.exportJSON(child);
-        var wickPath = new Wick.Path({json:pathJSON});
-
-        this.model.addPath(wickPath);
-        wickPath.fontWeight = originalWickPath ? originalWickPath.fontWeight : 400;
-        wickPath.fontStyle = originalWickPath ? originalWickPath.fontStyle : 'normal';
-        wickPath.identifier = originalWickPath ? originalWickPath.identifier : null;
-        wickPath.isPlaceholder = originalWickPath ? originalWickPath.isPlaceholder : false;
-        child.name = wickPath.uuid;
-        */
     }
 };
