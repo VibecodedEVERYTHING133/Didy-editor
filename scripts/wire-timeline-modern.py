@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Modern timeline keyframes (toggle) + export selected clip (wired through ModalHandler)."""
+"""Modern timeline keyframes (toggle) + export plumbing; Clip tab UI is in wire-clip-tab.py."""
 from pathlib import Path
 
 ge = Path('engine/src/gui/GUIElement.js')
@@ -9,7 +9,7 @@ if ge.exists():
         marker = "Wick.GUIElement.TWEEN_ARROW_STROKE_COLOR = '#8E8E8E';"
         add = marker + """
 
-// --- Didy timeline style (classic vs modern) ---
+// --- Didy timeline style ---
 Wick.GUIElement.getTimelineStyle = function () {
     try {
         var s = localStorage.getItem('didy-timeline-style');
@@ -36,25 +36,7 @@ Wick.GUIElement.MODERN_CONTENT_DOT = '#f0a030';
 fr = Path('engine/src/gui/Frame.js')
 if fr.exists():
     t = fr.read_text()
-    if 'MODERN_FRAME_FILL' in t or 'getTimelineStyle' in t:
-        if "ctx.roundRect(0.5, 0.5, widthPx - 1, heightPx - 1, 6);" in t:
-            t = t.replace(
-                "ctx.roundRect(0.5, 0.5, widthPx - 1, heightPx - 1, 6);\n            ctx.fill();\n            ctx.lineWidth = 1;\n            ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_BORDER || 'rgba(255,255,255,0.12)';\n            ctx.stroke();",
-                """ctx.roundRect(1, 1, widthPx - 2, heightPx - 2, 7);
-            ctx.fill();
-            ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_SELECTED || '#f0a030';
-            ctx.fillRect(1, 1, 4, heightPx - 2);
-            ctx.lineWidth = 1.5;
-            ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_BORDER || 'rgba(255,255,255,0.18)';
-            ctx.beginPath();
-            ctx.roundRect(1, 1, widthPx - 2, heightPx - 2, 7);
-            ctx.stroke();"""
-            )
-            fr.write_text(t)
-            print('Frame.js: stronger modern look')
-        else:
-            print('Frame.js modern present')
-    else:
+    if 'getTimelineStyle' not in t:
         old = """        if(this.model.contentful || this.model.tweens.length > 0 || this.model.sound) {
             ctx.fillStyle = Wick.GUIElement.FRAME_CONTENTFUL_FILL_COLOR;
         } else {
@@ -113,7 +95,7 @@ if fr.exists():
             ctx.fill();
             if(!edge && this.mouseState === 'over' || this.mouseState === 'down') {
                 ctx.lineWidth = 3;
-               ctx.strokeStyle = Wick.GUIElement.FRAME_HOVERED_OVER;
+                ctx.strokeStyle = Wick.GUIElement.FRAME_HOVERED_OVER;
                 ctx.stroke();
             }
             if (this.model.isSelected) {
@@ -127,6 +109,8 @@ if fr.exists():
             print('Frame.js: injected modern')
         else:
             print('WARNING: Frame.js block missing')
+    else:
+        print('Frame.js already modern-aware')
 
 tw = Path('engine/src/gui/Tween.js')
 if tw.exists():
@@ -225,7 +209,6 @@ if es.exists():
     localStorage.setItem(key, value ? 'true' : 'false');
   } catch (e) {}
 }
-
 function loadTimelineStyle() {
   try {
     var s = localStorage.getItem(TIMELINE_STYLE_KEY);
@@ -233,7 +216,6 @@ function loadTimelineStyle() {
   } catch (e) {}
   return 'modern';
 }
-
 function saveTimelineStyle(s) {
   try { localStorage.setItem(TIMELINE_STYLE_KEY, s); } catch (e) {}
 }""",
@@ -259,30 +241,18 @@ function saveTimelineStyle(s) {
         <div className=\"editor-settings-group\" style={{marginTop: 12}}>
           <div className=\"editor-settings-group-title\">Timeline keyframes</div>
           <div className=\"editor-settings-row\" style={{display:'flex', gap:8, flexWrap:'wrap'}}>
-            <button type=\"button\"
-              style={{
+            <button type=\"button\" style={{
                 padding:'6px 12px', borderRadius:6, cursor:'pointer',
                 border: this.state.timelineStyle === 'modern' ? '2px solid #f0a030' : '1px solid rgba(255,255,255,0.2)',
-                background: this.state.timelineStyle === 'modern' ? 'rgba(240,160,48,0.25)' : 'transparent',
-                color: '#eee'
-              }}
-              onClick={() => this.setTimelineStyle('modern')}>
-              Modern
-            </button>
-            <button type=\"button\"
-              style={{
+                background: this.state.timelineStyle === 'modern' ? 'rgba(240,160,48,0.25)' : 'transparent', color: '#eee'
+              }} onClick={() => this.setTimelineStyle('modern')}>Modern</button>
+            <button type=\"button\" style={{
                 padding:'6px 12px', borderRadius:6, cursor:'pointer',
                 border: this.state.timelineStyle === 'classic' ? '2px solid #1ee29a' : '1px solid rgba(255,255,255,0.2)',
-                background: this.state.timelineStyle === 'classic' ? 'rgba(30,226,154,0.2)' : 'transparent',
-                color: '#eee'
-              }}
-              onClick={() => this.setTimelineStyle('classic')}>
-              Classic
-            </button>
+                background: this.state.timelineStyle === 'classic' ? 'rgba(30,226,154,0.2)' : 'transparent', color: '#eee'
+              }} onClick={() => this.setTimelineStyle('classic')}>Classic</button>
           </div>
-          <div style={{fontSize:11, opacity:0.7, marginTop:6}}>
-            Modern: dark cells, orange bar + keyframes. Classic: original Wick look.
-          </div>
+          <div style={{fontSize:11, opacity:0.7, marginTop:6}}>Modern: dark cells + orange keyframes. Classic: original Wick.</div>
         </div>
 """
         if '{this.renderThemeSettings()}' in t:
@@ -294,75 +264,12 @@ function saveTimelineStyle(s) {
         es.write_text(t)
         print('EditorSettings: toggle')
     else:
-        if 'window.project.guiElement' not in t and 'setTimelineStyle' in t:
-            t = t.replace(
-                "this.setState({ timelineStyle: style });\n    try {\n      if (this.props.projectDidChange) {\n        this.props.projectDidChange({ actionName: 'Change Timeline Style' });\n      }",
-                "this.setState({ timelineStyle: style });\n    try {\n      if (window.project && window.project.guiElement) window.project.guiElement.draw();\n      if (this.props.projectDidChange) {\n        this.props.projectDidChange({ actionName: 'Change Timeline Style' });\n      }",
-            )
-            es.write_text(t)
-            print('EditorSettings: force redraw')
-        else:
-            print('EditorSettings ok')
+        print('EditorSettings ok')
 
 eo = Path('src/Editor/Modals/ExportOptions/ExportOptions.jsx')
 if eo.exists():
-    t = eo.read_text()
-    if "type === 'CLIP'" not in t:
-        t = t.replace(
-            "if (type === 'GIF') {",
-            """if (type === 'CLIP' || type === 'WICKOBJ') {
-      if (this.props.exportSelectedClipAsFile) {
-        this.props.exportSelectedClipAsFile(this.state.name);
-        this.props.toggle();
-      } else if (window.editor && window.editor.exportSelectedClipAsFile) {
-        window.editor.exportSelectedClipAsFile(this.state.name);
-        this.props.toggle();
-      }
-    } else if (type === 'GIF') {""",
-        )
-    if 'Export Selected Clip' not in t:
-        clip_block = """
-        <div className={classNames(\"export-info-item\", this.props.isMobile && \"mobile\")} style={{marginTop: 8}}>
-          <ObjectInfo
-            className=\"export-object-info\"
-            title=\"Selected Clip\"
-            rows={[
-              { text: \"Exports one clip\", icon: \"check\" },
-              { text: \"Saves a .wickobj file\", icon: \"check\" },
-              { text: \"Select a clip first\", icon: \"check\" }
-            ]}>
-          </ObjectInfo>
-          <div className=\"export-modal-button-container\">
-            <ActionButton
-              color='gray-green'
-              action={() => { this.createAndToggle(\"CLIP\") }}
-              text=\"Export Selected Clip\"
-            />
-          </div>
-        </div>
-"""
-        if '{this.renderVideoObject()}' in t:
-            t = t.replace('{this.renderVideoObject()}', '{this.renderVideoObject()}\n          ' + clip_block)
-        elif '{this.renderGifObject()}' in t:
-            t = t.replace('{this.renderGifObject()}', '{this.renderGifObject()}\n          ' + clip_block)
-        else:
-            t = t.replace('</TabbedInterface>', clip_block + '</TabbedInterface>', 1)
-    if "window.editor && window.editor.exportSelectedClipAsFile" not in t and "type === 'CLIP'" in t:
-        t = t.replace(
-            """if (this.props.exportSelectedClipAsFile) {
-        this.props.exportSelectedClipAsFile(this.state.name);
-        this.props.toggle();
-      }""",
-            """if (this.props.exportSelectedClipAsFile) {
-        this.props.exportSelectedClipAsFile(this.state.name);
-        this.props.toggle();
-      } else if (window.editor && window.editor.exportSelectedClipAsFile) {
-        window.editor.exportSelectedClipAsFile(this.state.name);
-        this.props.toggle();
-      }""",
-        )
-    eo.write_text(t)
-    print('ExportOptions: clip export UI')
+    # Clip tab UI is owned by wire-clip-tab.py (avoid double injection / corruption)
+    print('ExportOptions: deferred to wire-clip-tab.py')
 
 mh = Path('src/Editor/Modals/ModalHandler/ModalHandler.jsx')
 if mh.exists():
@@ -386,11 +293,9 @@ if ew.exists():
             'exportProjectAsImageSVG={props.editor.exportProjectAsImageSVG}\n                    exportSelectedClipAsFile={props.editor.exportSelectedClipAsFile}',
         )
         ew.write_text(t)
-        print('EditorWrapper: prop to ModalHandler')
+        print('EditorWrapper: prop')
     else:
-        print('EditorWrapper prop ok')
-else:
-    print('WARNING: EditorWrapper.jsx missing')
+        print('EditorWrapper ok')
 
 ec = Path('src/Editor/EditorCore.jsx')
 if ec.exists():
