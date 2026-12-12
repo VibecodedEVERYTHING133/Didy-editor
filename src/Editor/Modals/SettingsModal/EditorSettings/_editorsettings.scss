@@ -23,23 +23,49 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .editor-settings-modal-body:hover {
   overflow-y: auto;
 }
 
 .editor-settings-group {
-  margin-top: 8px;
+  margin-top: 4px;
   display: flex;
   flex-flow: column;
   width: 100%;
-  height: 60px;
+  height: auto;
+  min-height: 0;
+  color: white;
+  gap: 6px;
 }
 
 .editor-settings-row {
-  height: 40px;
+  min-height: 28px;
+  height: auto;
   color: white;
-  margin-top: 15px; 
+  margin-top: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.editor-settings-row label {
+  min-width: 120px;
+  margin: 0;
+}
+
+.editor-settings-row input[type="color"] {
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #555;
+  background: transparent;
+  cursor: pointer;
 }
 
 .editor-settings-color-containers-row {
@@ -68,18 +94,10 @@
   width: 100%;
 }
 
-// .backwards-forwards-icon {
-//   height: 25px;
-//   margin-right: 4px;
-// }
-
 .editor-settings-group-title {
-  font-size: 20px;
+  font-size: 18px;
   color: $editor-modal-text-gray;
-}
-
-.editor-settings-group {
-  color: white;
+  margin-bottom: 2px;
 }
 
 .forward-backward-icon {

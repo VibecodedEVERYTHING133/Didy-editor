@@ -87,7 +87,7 @@ class EditorSettings extends Component {
         outsideClipStyleContent = (
           <>
             <div className="editor-settings-row">
-              Object Opacity:
+              <span>Object Opacity:</span>
               <div className="editor-settings-slider-row">
                 <WickInput
                   className="editor-settings-slider-row-slider"
@@ -125,9 +125,11 @@ class EditorSettings extends Component {
     return (
       <div className="editor-settings-modal-body">
         {this.renderThemeSettings()}
+
         <div className="editor-settings-group">
-          <label htmlFor="onion-skin-style" className="editor-settings-group-title">Onion Skinning</label>
-            Style:
+          <div className="editor-settings-group-title">Onion Skinning</div>
+          <div className="editor-settings-row">
+            <label htmlFor="onion-skin-style">Style:</label>
             <WickInput
               type="select"
               id="onion-skin-style"
@@ -135,10 +137,11 @@ class EditorSettings extends Component {
               options={optionsLabels}
               onChange={(val) => {this.props.setToolSetting('onionSkinStyle', val.value)}}
             />
+          </div>
           {
             this.props.getToolSetting('onionSkinStyle') !== 'standard' &&
             <div className="editor-settings-row">
-              Outline Colors:
+              <span>Outline Colors:</span>
               <div className="editor-settings-color-containers-row">
                 <div className="editor-settings-color-container">
                   <img className="forward-backward-icon" alt="B:" src={iconBackwards}/>
@@ -174,9 +177,12 @@ class EditorSettings extends Component {
               </div>
             </div>
           }
-          <br />
-          <label htmlFor="outside-clip-style" className="editor-settings-group-title">Outside Clip Viewer</label>
-            Style:
+        </div>
+
+        <div className="editor-settings-group">
+          <div className="editor-settings-group-title">Outside Clip Viewer</div>
+          <div className="editor-settings-row">
+            <label htmlFor="editor-settings-outside-clip-style">Style:</label>
             <WickInput
               type="select"
               id="editor-settings-outside-clip-style"
@@ -186,6 +192,7 @@ class EditorSettings extends Component {
               }
               onChange={(val) => {this.props.setToolSetting('outsideClipStyle', val.value)}}
             />
+          </div>
           {outsideClipStyleContent}
         </div>
       </div>
