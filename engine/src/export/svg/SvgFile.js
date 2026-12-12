@@ -22,24 +22,37 @@
  */
 Wick.SVGFile = class {
     /**
-     * Create a project from a wick file.
-     * @param {Blob | string} svgFile - WickObject file containing object data (can be a Blob or a dataURL string)
-     * @param {function} callback - Function called when the object is done being loaded
+     * Create SVG text from a file/blob/dataURL.
+     * @param {Blob | string} svgFile - Blob or dataURL string
+     * @param {function} callback - called with SVG text
      */
     static fromSVGFile(svgFile, callback) {
+        try {
+            if (typeof svgFile === 'string') {
+                if (svgFile.indexOf('data:') === 0) {
+                    svgFile = Wick.ExportUtils.dataURItoBlob(svgFile);
+                } else if (svgFile.indexOf('<svg') !== -1 || svgFile.indexOf('<?xml') !== -1) {
+                    // Already SVG markup
+                    callback(svgFile);
+                    return;
+                } else {
+                    svgFile = Wick.ExportUtils.dataURItoBlob(svgFile);
+                }
+            }
 
-        if (typeof svgFile === 'string') {
-            svgFile = Wick.ExportUtils.dataURItoBlob(svgFile);
+            var fr = new FileReader();
+            fr.onerror = function () {
+                console.error('SVGFile: FileReader error', fr.error);
+                callback('');
+            };
+            fr.onload = function () {
+                callback(fr.result);
+            };
+            fr.readAsText(svgFile);
+        } catch (e) {
+            console.error('SVGFile.fromSVGFile failed', e);
+            callback('');
         }
-
-        var fr = new FileReader();
-
-        fr.onload = function() {
-            callback(fr.result);
-
-        };
-
-        fr.readAsText(svgFile);
     }
 
     /**
@@ -50,7 +63,6 @@ Wick.SVGFile = class {
      * @returns {Blob}
      */
     static toSVGFile(timeline, onError, callback) {
-
         var svgString = timeline.exportSVG(onError);
         var blob = new Blob([svgString], { type: 'image/svg+xml' });
         callback(blob);

@@ -18,28 +18,35 @@
  */
 
 Wick.ExportUtils = class {
-    // https://stackoverflow.com/questions/12168909/blob-from-dataurl
+    /**
+     * Convert a data URI (base64 or URL-encoded) into a Blob.
+     * @param {string} dataURI
+     * @returns {Blob}
+     */
     static dataURItoBlob(dataURI) {
-        // convert base64 to raw binary data held in a string
-        // doesn't handle URLEncoded DataURIs - see SO answer #6850276 for code that does this
-        var byteString = atob(dataURI.split(',')[1]);
-
-        // separate out the mime component
-        var mimeString = dataURI.split(',')[0].split(':')[1].split(';')[0]
-
-        // write the bytes of the string to an ArrayBuffer
-        var ab = new ArrayBuffer(byteString.length);
-
-        // create a view into the buffer
-        var ia = new Uint8Array(ab);
-
-        // set the bytes of the buffer to the correct values
-        for (var i = 0; i < byteString.length; i++) {
-            ia[i] = byteString.charCodeAt(i);
+        if (!dataURI || typeof dataURI !== 'string' || dataURI.indexOf(',') === -1) {
+            return new Blob([], { type: 'application/octet-stream' });
         }
 
-        // write the ArrayBuffer to a blob, and you're done
-        var blob = new Blob([ab], {type: mimeString});
-        return blob;
+        var parts = dataURI.split(',');
+        var header = parts[0];
+        var data = parts.slice(1).join(',');
+        var mimeMatch = header.match(/data:([^;,]+)/);
+        var mimeString = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+        var isBase64 = /;base64/i.test(header);
+
+        if (isBase64) {
+            var byteString = atob(data);
+            var ab = new ArrayBuffer(byteString.length);
+            var ia = new Uint8Array(ab);
+            for (var i = 0; i < byteString.length; i++) {
+                ia[i] = byteString.charCodeAt(i);
+            }
+            return new Blob([ab], { type: mimeString });
+        }
+
+        // URL-encoded data URI (common for SVG)
+        var text = decodeURIComponent(data);
+        return new Blob([text], { type: mimeString });
     }
 }
