@@ -1,1 +1,1 @@
-/* RESTORED - use blob */
+@/home/workdir/artifacts/EditorCore.jsx
