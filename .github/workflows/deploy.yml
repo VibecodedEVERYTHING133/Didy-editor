@@ -33,6 +33,9 @@ jobs:
           test "$(wc -c < src/Editor/EditorCore.jsx)" -gt 10000
           test "$(wc -c < src/Editor/Panels/Inspector/Inspector.jsx)" -gt 10000
 
+      - name: Wire visual easing curve picker
+        run: python3 scripts/wire-easing-picker.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: 18
