@@ -271,4 +271,4 @@ export default class SpriteSheetExport extends Component {
       </WickModal>
     );
   }
-}}
+}
