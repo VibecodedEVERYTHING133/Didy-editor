@@ -36,6 +36,7 @@ export default class SpriteSheetExport extends Component {
     };
     this.dragging = false;
     this.dragAnchor = 0;
+    this.suppressFrameClick = false;
   }
 
   componentDidMount() {
@@ -73,8 +74,13 @@ export default class SpriteSheetExport extends Component {
 
   selectFrame = (index) => {
     if (!this.dragging) {
+      if (this.suppressFrameClick) {
+        this.suppressFrameClick = false;
+        return;
+      }
       this.setState({ selectionStart: index, selectionEnd: index });
     } else {
+      if (index !== this.dragAnchor) this.suppressFrameClick = true;
       this.setState({
         selectionStart: Math.min(this.dragAnchor, index),
         selectionEnd: Math.max(this.dragAnchor, index),
@@ -84,6 +90,7 @@ export default class SpriteSheetExport extends Component {
 
   beginSelection = (index) => {
     this.dragging = true;
+    this.suppressFrameClick = false;
     this.dragAnchor = index;
     this.setState({ selectionStart: index, selectionEnd: index });
   };
