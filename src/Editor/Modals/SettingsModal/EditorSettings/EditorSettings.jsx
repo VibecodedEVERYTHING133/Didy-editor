@@ -27,21 +27,32 @@ import iconBackwards from 'resources/timeline-icons/backwards.svg';
 import iconForwards from 'resources/timeline-icons/forwards.svg';
 
 const ASSET_PREVIEWS_KEY = 'didy-show-asset-previews';
+const TRANSPARENCY_CHECKER_KEY = 'didy-transparency-checkerboard';
+const SHOW_STAGE_SHADOW_KEY = 'didy-show-stage-shadow';
+const HIGH_CONTRAST_UI_KEY = 'didy-high-contrast-ui';
 
-function loadShowAssetPreviews() {
+function loadBool(key, defaultValue) {
   try {
-    var v = localStorage.getItem(ASSET_PREVIEWS_KEY);
-    if (v === null || v === undefined) return true;
+    var v = localStorage.getItem(key);
+    if (v === null || v === undefined) return defaultValue;
     return v !== 'false';
   } catch (e) {
-    return true;
+    return defaultValue;
   }
 }
 
-function saveShowAssetPreviews(value) {
+function saveBool(key, value) {
   try {
-    localStorage.setItem(ASSET_PREVIEWS_KEY, value ? 'true' : 'false');
+    localStorage.setItem(key, value ? 'true' : 'false');
   } catch (e) {}
+}
+
+function loadShowAssetPreviews() {
+  return loadBool(ASSET_PREVIEWS_KEY, true);
+}
+
+function saveShowAssetPreviews(value) {
+  saveBool(ASSET_PREVIEWS_KEY, value);
 }
 
 class EditorSettings extends Component {
@@ -51,7 +62,17 @@ class EditorSettings extends Component {
     this.state = {
       theme: loadTheme(),
       showAssetPreviews: loadShowAssetPreviews(),
+      transparencyCheckerboard: loadBool(TRANSPARENCY_CHECKER_KEY, true),
+      showStageShadow: loadBool(SHOW_STAGE_SHADOW_KEY, true),
+      highContrastUI: loadBool(HIGH_CONTRAST_UI_KEY, false),
     }
+  }
+
+  componentDidMount() {
+    try {
+      document.documentElement.classList.toggle('didy-stage-shadow', this.state.showStageShadow);
+      document.documentElement.classList.toggle('didy-high-contrast', this.state.highContrastUI);
+    } catch (e) {}
   }
 
   setThemeColor = (key, value) => {
@@ -70,6 +91,30 @@ class EditorSettings extends Component {
     var next = !this.state.showAssetPreviews;
     this.setState({ showAssetPreviews: next });
     saveShowAssetPreviews(next);
+  }
+
+  toggleTransparencyCheckerboard = () => {
+    var next = !this.state.transparencyCheckerboard;
+    this.setState({ transparencyCheckerboard: next });
+    saveBool(TRANSPARENCY_CHECKER_KEY, next);
+  }
+
+  toggleShowStageShadow = () => {
+    var next = !this.state.showStageShadow;
+    this.setState({ showStageShadow: next });
+    saveBool(SHOW_STAGE_SHADOW_KEY, next);
+    try {
+      document.documentElement.classList.toggle('didy-stage-shadow', next);
+    } catch (e) {}
+  }
+
+  toggleHighContrastUI = () => {
+    var next = !this.state.highContrastUI;
+    this.setState({ highContrastUI: next });
+    saveBool(HIGH_CONTRAST_UI_KEY, next);
+    try {
+      document.documentElement.classList.toggle('didy-high-contrast', next);
+    } catch (e) {}
   }
 
   renderThemeSettings = () => {
@@ -165,6 +210,37 @@ class EditorSettings extends Component {
         </div>
 
         <div className="editor-settings-group">
+          <div className="editor-settings-group-title">Canvas & Stage</div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-transparency-checkerboard"
+              label="Checkerboard for transparent BG"
+              checked={this.state.transparencyCheckerboard}
+              onChange={this.toggleTransparencyCheckerboard} />
+          </div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-stage-shadow"
+              label="Soft shadow around stage"
+              checked={this.state.showStageShadow}
+              onChange={this.toggleShowStageShadow} />
+          </div>
+          <div className="editor-settings-row">
+            <WickInput
+              className="editor-settings-checkbox"
+              type="checkbox"
+              id="editor-settings-high-contrast"
+              label="High-contrast UI accents"
+              checked={this.state.highContrastUI}
+              onChange={this.toggleHighContrastUI} />
+          </div>
+        </div>
+
+        <div className="editor-settings-group">
           <div className="editor-settings-group-title">Onion Skinning</div>
           <div className="editor-settings-row">
             <label htmlFor="onion-skin-style">Style</label>
@@ -206,8 +282,7 @@ class EditorSettings extends Component {
                     onChange={(color) => {this.props.setToolSetting('forwardOnionSkinTint', new window.Wick.Color(color))}}
                     colorPickerType={this.props.colorPickerType}
                     changeColorPickerType={this.props.changeColorPickerType}
-                    updateLastColors={this.props.updateLastColors}
-                    lastColorsUsed={this.props.lastColorsUsed} />
+                    updateLastColors={this.props.lastColorsUsed} />
                 </div>
               </div>
             </div>
