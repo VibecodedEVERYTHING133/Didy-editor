@@ -142,6 +142,20 @@ export default class SpriteSheetExport extends Component {
             columns: Number(this.state.columns) || undefined,
             frameRate: Number(project.framerate) || 24,
           });
+          files.push({
+            name: (project.name || 'spritesheet') + '-animations.json',
+            blob: new Blob([JSON.stringify({
+              frameRate: Number(project.framerate) || 24,
+              animations: mappedAnimations.map((animation) => ({
+                name: animation.name,
+                prefix: animation.prefix,
+                start: animation.start,
+                end: animation.end,
+                fps: animation.fps,
+                loop: animation.loop,
+              })),
+            }, null, 2)], { type: 'application/json' }),
+          });
           downloadSpriteSheetFiles(files);
           this.setState({ exporting: false });
         } catch (error) {
