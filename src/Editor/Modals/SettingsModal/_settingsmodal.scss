@@ -19,7 +19,7 @@
 
  @import 'Editor/_wickbrand.scss';
 
- $settings-modal-height: 375px;
+ $settings-modal-height: 560px;
  $settings-title-height: 32px;
  $modal-margin: 15px;
  $settings-body-height: $settings-modal-height - $settings-title-height - (2 * $modal-margin);
@@ -37,6 +37,7 @@
 .settings-modal-body {
     width: 100%;
     height: $settings-body-height;
+    overflow: hidden;
 }
 
 .settings-modal-container {
@@ -46,5 +47,5 @@
 .settings-modal-container.mobile {
     width: 80%;
     max-width: 400px;
-    height: 500px;
+    height: 560px;
 }

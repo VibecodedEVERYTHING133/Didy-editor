@@ -60,14 +60,14 @@ class EditorSettings extends Component {
         <div className="editor-settings-group-title">Interface Colors</div>
         {rows.map(([key, label]) => (
           <div className="editor-settings-row" key={key}>
-            <label htmlFor={'theme-color-' + key}>{label}:</label>
+            <label htmlFor={'theme-color-' + key}>{label}</label>
             <input type="color" id={'theme-color-' + key}
               value={this.state.theme[key]}
               onChange={(e) => this.setThemeColor(key, e.target.value)} />
           </div>
         ))}
         <div className="editor-settings-row">
-          <button onClick={this.resetTheme}>Reset to default</button>
+          <button type="button" onClick={this.resetTheme}>Reset to default</button>
         </div>
       </div>
     );
@@ -87,7 +87,7 @@ class EditorSettings extends Component {
         outsideClipStyleContent = (
           <>
             <div className="editor-settings-row">
-              <span>Object Opacity:</span>
+              <span>Object Opacity</span>
               <div className="editor-settings-slider-row">
                 <WickInput
                   className="editor-settings-slider-row-slider"
@@ -119,7 +119,7 @@ class EditorSettings extends Component {
         break;
       case 'none':
       default:
-        outsideClipStyleContent = (<></>);
+        outsideClipStyleContent = null;
     }
 
     return (
@@ -129,7 +129,7 @@ class EditorSettings extends Component {
         <div className="editor-settings-group">
           <div className="editor-settings-group-title">Onion Skinning</div>
           <div className="editor-settings-row">
-            <label htmlFor="onion-skin-style">Style:</label>
+            <label htmlFor="onion-skin-style">Style</label>
             <WickInput
               type="select"
               id="onion-skin-style"
@@ -141,38 +141,35 @@ class EditorSettings extends Component {
           {
             this.props.getToolSetting('onionSkinStyle') !== 'standard' &&
             <div className="editor-settings-row">
-              <span>Outline Colors:</span>
+              <span>Outline Colors</span>
               <div className="editor-settings-color-containers-row">
                 <div className="editor-settings-color-container">
                   <img className="forward-backward-icon" alt="B:" src={iconBackwards}/>
-
                   <WickInput
-                  type="color"
-                  id="editor-settings-backward-color-picker"
-                  disableAlpha={true}
-                  placement={'bottom'}
-                  color={this.props.getToolSetting('backwardOnionSkinTint').rgba}
-                  onChange={(color) => {this.props.setToolSetting('backwardOnionSkinTint', new window.Wick.Color(color))}}
-                  colorPickerType={this.props.colorPickerType}
-                  changeColorPickerType={this.props.changeColorPickerType}
-                  updateLastColors={this.props.updateLastColors}
-                  lastColorsUsed={this.props.lastColorsUsed} />
+                    type="color"
+                    id="editor-settings-backward-color-picker"
+                    disableAlpha={true}
+                    placement={'bottom'}
+                    color={this.props.getToolSetting('backwardOnionSkinTint').rgba}
+                    onChange={(color) => {this.props.setToolSetting('backwardOnionSkinTint', new window.Wick.Color(color))}}
+                    colorPickerType={this.props.colorPickerType}
+                    changeColorPickerType={this.props.changeColorPickerType}
+                    updateLastColors={this.props.updateLastColors}
+                    lastColorsUsed={this.props.lastColorsUsed} />
                 </div>
-
                 <div className="editor-settings-color-container">
                   <img className="forward-backward-icon" alt="F:" src={iconForwards}/>
-
                   <WickInput
-                  type="color"
-                  id="editor-settings-forward-color-picker"
-                  disableAlpha={true}
-                  placement={'bottom'}
-                  color={this.props.getToolSetting('forwardOnionSkinTint').rgba}
-                  onChange={(color) => {this.props.setToolSetting('forwardOnionSkinTint', new window.Wick.Color(color))}}
-                  colorPickerType={this.props.colorPickerType}
-                  changeColorPickerType={this.props.changeColorPickerType}
-                  updateLastColors={this.props.updateLastColors}
-                  lastColorsUsed={this.props.lastColorsUsed} />
+                    type="color"
+                    id="editor-settings-forward-color-picker"
+                    disableAlpha={true}
+                    placement={'bottom'}
+                    color={this.props.getToolSetting('forwardOnionSkinTint').rgba}
+                    onChange={(color) => {this.props.setToolSetting('forwardOnionSkinTint', new window.Wick.Color(color))}}
+                    colorPickerType={this.props.colorPickerType}
+                    changeColorPickerType={this.props.changeColorPickerType}
+                    updateLastColors={this.props.updateLastColors}
+                    lastColorsUsed={this.props.lastColorsUsed} />
                 </div>
               </div>
             </div>
@@ -182,7 +179,7 @@ class EditorSettings extends Component {
         <div className="editor-settings-group">
           <div className="editor-settings-group-title">Outside Clip Viewer</div>
           <div className="editor-settings-row">
-            <label htmlFor="editor-settings-outside-clip-style">Style:</label>
+            <label htmlFor="editor-settings-outside-clip-style">Style</label>
             <WickInput
               type="select"
               id="editor-settings-outside-clip-style"
