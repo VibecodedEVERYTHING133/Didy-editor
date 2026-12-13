@@ -42,6 +42,12 @@ class WelcomeModal extends Component {
     ];
   }
 
+
+  dismissWelcome = () => {
+    try { window.localStorage.skipWelcomeMessage_didy_v2 = '1'; } catch (e) {}
+    if (this.props.toggle) this.props.toggle();
+  }
+
   renderUpdates = (className) => {
     return (
       <ul className={classNames('updates-list', className)}>
@@ -74,7 +80,7 @@ class WelcomeModal extends Component {
               <ActionButton
                 className="welcome-modal-button"
                 color='green'
-                action={this.props.toggle}
+                action={this.dismissWelcome}
                 text="Try it"
               />
             </div>
@@ -104,7 +110,7 @@ class WelcomeModal extends Component {
                 <ActionButton
                   className="welcome-modal-button"
                   color='green'
-                  action={this.props.toggle}
+                  action={this.dismissWelcome}
                   text="Try it"
                   />
               </div>
@@ -118,8 +124,8 @@ class WelcomeModal extends Component {
   render() {
     let modalProps = {
       isOpen: this.props.open,
-      toggle: this.props.toggle,
-      onRequestClose: this.props.toggle,
+      toggle: this.dismissWelcome,
+      onRequestClose: this.dismissWelcome,
       overlayClassName: "modal-overlay welcome-modal-overlay",
     };
 
