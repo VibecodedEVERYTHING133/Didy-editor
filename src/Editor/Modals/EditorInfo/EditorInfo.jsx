@@ -18,15 +18,15 @@
  */
 
 import React, { Component } from 'react';
-import 'bootstrap/dist/css/bootstrap.min.css';
+
 import WickModal from 'Editor/Modals/WickModal/WickModal';
 import ActionButton from 'Editor/Util/ActionButton/ActionButton';
+import ToolIcon from 'Editor/Util/ToolIcon/ToolIcon';
 
 import './_editorinfo.scss';
-import ToolIcon from '../../Util/ToolIcon/ToolIcon';
 
-class WelcomeModal extends Component {
-    render () {
+class EditorInfo extends Component {
+    render() {
         return (
             <WickModal
             open={this.props.open}
@@ -38,7 +38,7 @@ class WelcomeModal extends Component {
                         <ToolIcon name="mascot"/>
                     </div>
                     <div className="editor-info-name">Didy Editor</div>
-                    <div className="editor-info-version">Wick Editor {this.props.editorVersion}</div>
+                    <div className="editor-info-version">Didy Editor · {this.props.editorVersion}</div>
                     <div className="editor-info-blurb">FNF atlas export, modern timeline, property keyframes, and SVG / video clips.</div>
                     <a className="editor-info-link" href="https://www.wickeditor.com/#/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms and Conditions</a>
                     <br/>
@@ -59,4 +59,4 @@ class WelcomeModal extends Component {
         );
     }
 }
-export default WelcomeModal
+export default EditorInfo
