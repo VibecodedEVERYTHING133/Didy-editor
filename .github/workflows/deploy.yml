@@ -12,10 +12,10 @@ permissions:
 
 concurrency:
   group: pages-editor
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,10 +68,6 @@ jobs:
           NODE_OPTIONS: --openssl-legacy-provider
           CI: "false"
 
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: build
-
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:
@@ -79,13 +75,3 @@ jobs:
           publish_dir: ./build
           force_orphan: true
           enable_jekyll: false
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
