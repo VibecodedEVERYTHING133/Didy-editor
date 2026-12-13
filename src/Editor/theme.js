@@ -1,12 +1,13 @@
 // Custom UI theme: sets CSS variables on <html>, saved in localStorage.
 const KEY = 'didy-editor-theme';
 
+// Purple modern default (Didy)
 export const DEFAULT_THEME = {
-  primary: '#303030',    // main panels
-  secondary: '#3B3B3B',  // secondary panels
-  modal: '#383434',      // popups / modals
-  text: '#FFFFFF',
-  accent: '#1EE29A',     // buttons, highlights
+  primary: '#241833',    // main panels
+  secondary: '#342448',  // secondary panels
+  modal: '#2e2040',      // popups / modals
+  text: '#F3ECFF',
+  accent: '#B26BFF',     // buttons, highlights
 };
 
 function clamp (n) { return Math.max(0, Math.min(255, Math.round(n))); }
