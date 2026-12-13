@@ -90,3 +90,38 @@ export function buildSparrowAtlas(frames, segments, imageName, callback) {
     callback({png: png, xml: lines.join('\n') + '\n', width: sheetW, height: sheetH, count: items.length});
   }, 'image/png');
 }
+
+const PSYCH_NAMES = {idle: 'idle', left: 'singLEFT', down: 'singDOWN', up: 'singUP', right: 'singRIGHT'};
+
+/**
+ * Psych Engine character .json for the exported atlas. Each animation uses the
+ * xml prefix as its "name"; the in-game "anim" is mapped from Idle/Left/Down/Up/Right.
+ */
+export function buildPsychCharacterJSON(segments, imageName) {
+  var anims = segments.map(function (seg) {
+    var prefix = cleanAnimName(seg.name);
+    var key = prefix.toLowerCase();
+    return {
+      anim: PSYCH_NAMES[key] || prefix.replace(/ /g, ''),
+      name: prefix,
+      fps: seg.fps || 24,
+      loop: !!seg.loop,
+      indices: [],
+      offsets: [0, 0],
+    };
+  });
+  return JSON.stringify({
+    animations: anims,
+    vocals_file: '',
+    no_antialiasing: false,
+    image: 'characters/' + imageName,
+    position: [0, 0],
+    healthicon: 'face',
+    flip_x: false,
+    healthbar_colors: [161, 161, 161],
+    camera_position: [0, 0],
+    sing_duration: 6.1,
+    scale: 1,
+    _editor_isPlayer: false,
+  }, null, '\t');
+}

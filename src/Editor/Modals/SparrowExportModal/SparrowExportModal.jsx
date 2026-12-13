@@ -1,8 +1,9 @@
 import React, { Component } from 'react';
-import { buildSparrowAtlas, cleanAnimName } from 'Editor/export/SparrowExport';
+import { buildSparrowAtlas, buildPsychCharacterJSON, cleanAnimName } from 'Editor/export/SparrowExport';
 import './_sparrowexportmodal.scss';
 
 const DEFAULT_NAMES = ['Idle', 'Left', 'Down', 'Up', 'Right'];
+const PRESETS = ['Idle', 'Left', 'Down', 'Up', 'Right', 'Hey', 'Scared'];
 const COLORS = ['#e04a4a', '#e02ac8', '#3fa9e0', '#47c26a', '#e0a82a', '#8a5be0', '#e07a2a'];
 
 /**
@@ -15,7 +16,9 @@ export default class SparrowExportModal extends Component {
     this.state = {
       frame: 0,
       // Each segment starts at `start` and runs until the next segment starts.
-      segments: [{name: 'Idle', start: 0}],
+      segments: [{name: 'Idle', start: 0, fps: this.props.fps || 24, loop: false}],
+      playing: false,
+      psych: true,
       selected: 0,
       busy: false,
     };
@@ -26,22 +29,54 @@ export default class SparrowExportModal extends Component {
   segmentRanges = () => {
     var segs = this.state.segments.slice().sort((a, b) => a.start - b.start);
     return segs.map((s, i) => ({
-      name: s.name, start: s.start,
+      name: s.name, start: s.start, fps: s.fps, loop: s.loop,
       end: (i + 1 < segs.length ? segs[i + 1].start : this.count) - 1,
     }));
   }
 
+  componentWillUnmount() { this.stop(); }
+
+  stop = () => {
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    if (this.state.playing) this.setState({playing: false});
+  }
+
+  // Loop the frames of one animation at its own fps.
+  play = (i) => {
+    var ranges = this.segmentRanges();
+    var sorted = this.state.segments.slice().sort((a, b) => a.start - b.start);
+    var idx = this.state.segments[i] ? sorted.findIndex(x => x.start === this.state.segments[i].start) : 0;
+    var r = ranges[idx];
+    if (this.timer) clearInterval(this.timer);
+    this.setState({playing: true, selected: i, frame: r.start});
+    this.timer = setInterval(() => {
+      var next = this.state.frame + 1;
+      if (next > r.end) next = r.start;
+      this.setState({frame: next});
+    }, 1000 / Math.max(1, r.fps || 24));
+  }
+
+  setField = (i, key, value) => {
+    var segs = this.state.segments.slice();
+    segs[i] = Object.assign({}, segs[i], {[key]: value});
+    this.setState({segments: segs}, () => { if (this.state.playing && key === 'fps') this.play(this.state.selected); });
+  }
+
   splitHere = () => {
+    this.stop();
     var f = this.state.frame;
     if (this.state.segments.some(s => s.start === f)) return;
     var segs = this.state.segments.concat([{
       name: DEFAULT_NAMES[this.state.segments.length] || ('Anim' + (this.state.segments.length + 1)),
       start: f,
+      fps: this.props.fps || 24,
+      loop: false,
     }]).sort((a, b) => a.start - b.start);
     this.setState({segments: segs, selected: segs.findIndex(s => s.start === f)});
   }
 
   removeSegment = (i) => {
+    this.stop();
     if (this.state.segments.length <= 1) return;
     var segs = this.state.segments.slice();
     segs.splice(i, 1);
@@ -56,6 +91,7 @@ export default class SparrowExportModal extends Component {
   }
 
   select = (i) => {
+    this.stop();
     this.setState({selected: i, frame: this.state.segments[i].start});
   }
 
@@ -69,6 +105,7 @@ export default class SparrowExportModal extends Component {
       var zip = new window.JSZip();
       zip.file(base + '.png', res.png);
       zip.file(base + '.xml', res.xml);
+      if (this.state.psych) zip.file(base + '.json', buildPsychCharacterJSON(ranges, base));
       zip.generateAsync({type: 'blob'}).then((blob) => {
         window.saveFileFromWick(blob, base + '_sparrow', '.zip');
         this.setState({busy: false});
@@ -98,7 +135,7 @@ export default class SparrowExportModal extends Component {
           </div>
           <div className="spx-scrub">
             <input type="range" min="0" max={n - 1} value={frame}
-              onChange={(e) => this.setState({frame: parseInt(e.target.value, 10)})} />
+              onChange={(e) => { this.stop(); this.setState({frame: parseInt(e.target.value, 10)}); }} />
             <span>{frame + 1} / {n} ({ranges[curIdx].name})</span>
           </div>
           <div className="spx-strip">
@@ -119,17 +156,35 @@ export default class SparrowExportModal extends Component {
                   <span className="spx-swatch" style={{background: COLORS[i % COLORS.length]}} />
                   <input value={s.name} onChange={(e) => this.rename(realIdx, e.target.value)}
                     onFocus={() => this.setState({selected: realIdx})} />
-                  <span className="spx-range">frames {ranges[i].start + 1}-{ranges[i].end + 1}</span>
+                  <span className="spx-range">{ranges[i].start + 1}-{ranges[i].end + 1}</span>
+                  <input className="spx-fps" type="number" min="1" max="120" value={s.fps}
+                    title="Frames per second" onChange={(e) => this.setField(realIdx, 'fps', parseInt(e.target.value, 10) || 24)} />
+                  <label className="spx-loop" title="Loop this animation in game">
+                    <input type="checkbox" checked={!!s.loop} onChange={(e) => this.setField(realIdx, 'loop', e.target.checked)} /> loop
+                  </label>
+                  <button className="spx-play" title="Preview this animation"
+                    onClick={() => (this.state.playing && this.state.selected === realIdx) ? this.stop() : this.play(realIdx)}>
+                    {(this.state.playing && this.state.selected === realIdx) ? '\u25a0' : '\u25b6'}
+                  </button>
                   {this.state.segments.length > 1 && i > 0 &&
                     <button className="spx-x" onClick={() => this.removeSegment(realIdx)}>x</button>}
                 </div>
               );
             })}
           </div>
+          <div className="spx-presets">
+            {PRESETS.map(p => (
+              <button key={p} onClick={() => this.rename(this.state.selected, p)}>{p}</button>
+            ))}
+          </div>
+          <label className="spx-psych">
+            <input type="checkbox" checked={this.state.psych} onChange={(e) => this.setState({psych: e.target.checked})} />
+            {' '}Also export a Psych Engine character .json (fps, loop, anim names)
+          </label>
           <div className="spx-buttons">
             <button className="spx-split" onClick={this.splitHere}>New animation here</button>
-            <button onClick={this.props.onCancel}>Cancel</button>
-            <button className="spx-done" onClick={this.done} disabled={this.state.busy}>
+            <button onClick={() => { this.stop(); this.props.onCancel(); }}>Cancel</button>
+            <button className="spx-done" onClick={() => { this.stop(); this.done(); }} disabled={this.state.busy}>
               {this.state.busy ? 'Working...' : 'Done'}
             </button>
           </div>

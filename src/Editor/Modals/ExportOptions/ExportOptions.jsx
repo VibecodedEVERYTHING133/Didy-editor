@@ -400,23 +400,6 @@ class ExportOptions extends Component {
             <div className={classNames("export-info-item", this.props.isMobile && "mobile")}>
               <ObjectInfo
                 className="export-object-info"
-                title="Sparrow XML (FNF)"
-                rows={[
-                  { text: "Spritesheet .png + .xml in a .zip", icon: "check" },
-                  { text: "Name animations like Idle, Left", icon: "check" },
-                  { text: "Half size unless Resolution Options is on", icon: "check" },
-                ]} />
-              <div className="export-modal-button-container">
-              <ActionButton
-                color='gray-green'
-                action={() => { this.createAndToggle('SPARROW') }}
-                text="Export Sparrow XML"
-                />
-              </div>
-            </div>
-            <div className={classNames("export-info-item", this.props.isMobile && "mobile")}>
-              <ObjectInfo
-                className="export-object-info"
                 title="Image SVG"
                 rows={[
                   {
@@ -440,6 +423,13 @@ class ExportOptions extends Component {
                 />
               </div>
             </div>
+          </div>
+          <div className="export-modal-button-container" style={{margin: "12px 0"}}>
+            <ActionButton
+              color='gray-green'
+              action={() => { this.createAndToggle('SPARROW') }}
+              text="Export Sparrow XML (FNF spritesheet)"
+              />
           </div>
           {this.renderAdvancedOptions()}
         </div>

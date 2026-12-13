@@ -43,3 +43,9 @@
   .spx-split { margin-right: auto; }
   .spx-done { background: #d42a0a; color: #fff; }
 }
+
+.spx-fps { width: 54px !important; flex: none !important; }
+.spx-loop { font-size: 12px; white-space: nowrap; input { width: auto; flex: none; } }
+.spx-play { background: transparent; border: 2px solid currentColor; color: inherit; width: 32px; height: 28px; cursor: pointer; border-radius: 3px; }
+.spx-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; button { padding: 4px 10px; font-size: 13px; border: none; border-radius: 3px; cursor: pointer; background: $editor-modal-dark; color: $editor-primary-text; } }
+.spx-psych { display: block; margin-top: 8px; font-size: 13px; }
