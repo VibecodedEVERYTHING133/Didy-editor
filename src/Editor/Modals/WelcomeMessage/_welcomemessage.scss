@@ -19,13 +19,13 @@
 
 @import 'Editor/_wickbrand.scss';
 
-$welcome-modal-padding: 28px;
+$welcome-modal-padding: 22px;
 
 .welcome-modal-body {
-  width: 670px;
-  height: 420px;
-  max-width: 670px;
-  max-height: 420px;
+  width: 860px;
+  height: 520px;
+  max-width: 92vw;
+  max-height: 88vh;
   padding: 0px;
 }
 
@@ -37,54 +37,55 @@ $welcome-modal-padding: 28px;
 }
 
 #welcome-image-container {
-  width: 50%;
-  max-width: 320px;
+  width: 280px;
+  max-width: 280px;
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
 #welcome-image {
   height: 100%;
+  width: 100%;
+  object-fit: cover;
 }
 
 #welcome-message-container {
   background-color: $editor-modal-dark;
-  width: 350px;
-  min-width: 350px;
+  flex: 1;
+  min-width: 0;
   padding: $welcome-modal-padding;
-  padding-top: 30px;
+  padding-top: 22px;
   position: relative;
+  overflow: hidden;
 }
 
 #welcome-modal-title {
   color: $editor-modal-text-white;
-  font-size: 22px;
+  font-size: 28px;
   font-weight: bold;
-  white-space: nowrap;
+  letter-spacing: 0.2px;
 }
 
 #welcome-modal-version {
-  color: $editor-modal-text-gray;
-  font-size: 16px;
-  font-weight: 600; // Semi bold;
+  color: #c9a6ff;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 2px;
 }
 
 #welcome-modal-subtitle {
   color: $editor-modal-text-white;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: bold;
-  margin-top: 20px;
+  margin-top: 14px;
+  margin-bottom: 6px;
 }
 
 #welcome-modal-message {
   color: $editor-modal-text-gray;
-  font-size: 14px;
-}
-
-#welcome-modal-forum-link {
-  color: $editor-modal-text-gray;
-  font-size: 14px;
-  position: absolute;
-  left: $welcome-modal-padding;
-  bottom: calc(#{$welcome-modal-padding} + 40px);
+  font-size: 13px;
+  overflow-y: auto;
+  max-height: calc(100% - 120px);
 }
 
 .welcome-modal-highlight {
@@ -105,29 +106,16 @@ $welcome-modal-padding: 28px;
 }
 
 #welcome-modal-accept {
-  width: 65px;
+  width: 80px;
   height: 100%;
   margin-left: auto;
 }
 
-#welcome-modal-tutorial-links {
-  display: flex;
-}
-
-.welcome-link {
-  margin-left: 12px;
-}
-
-.welcome-link:first-child {
-  margin-left: 0px;
-}
-
-// Mobile Modal Specs
 .welcome-modal-mobile-body {
-  width: 80%;
-  height: 380px;
-  max-width: 400px;
-  padding: 0px; 
+  width: 90%;
+  height: 88vh;
+  max-width: 420px;
+  padding: 0px;
   background-color: $editor-modal-dark !important;
 }
 
@@ -137,54 +125,61 @@ $welcome-modal-padding: 28px;
 
 .welcome-modal-mobile-image-container {
   width: 100%;
-  max-height: 30%;
+  max-height: 18%;
   overflow: hidden;
 }
 
 .welcome-modal-mobile-content {
-  padding: 20px;
-  padding-top: 10px; 
-  padding-bottom: 0px; 
+  padding: 16px;
+  padding-top: 8px;
+  padding-bottom: 56px;
+  overflow-y: auto;
+  height: calc(100% - 18%);
 }
 
 .welcome-modal-title {
   color: $editor-modal-text-white;
   font-size: 22px;
   font-weight: bold;
-  white-space: nowrap;
   font-family: "Nunito";
 }
 
 .welcome-modal-version {
-  color: $editor-modal-text-gray;
-  font-size: 16px;
-  font-weight: 600; // Semi bold;
-}
-
-.supporter-list {
-  color: white;
-  font-size: 12px;
-  height: 35%;
-  max-height: 75px;
-  overflow-y: scroll;
-}
-
-.supporter-list-container.desktop-modal {
-  margin-top: 20px;
+  color: #c9a6ff;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .updates-list {
-  margin-bottom: 0px;
-  color: white; 
+  margin: 0;
+  padding-left: 16px;
+  color: white;
 }
 
-.updates-list.small-modal li {
-  font-size: 12px !important; 
+.updates-list li {
+  margin-bottom: 8px;
+}
+
+.updates-list li strong {
+  display: block;
+  color: #f3ecff;
+  font-size: 13px;
+}
+
+.updates-list li span {
+  display: block;
+  color: #c8c0d4;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.updates-list.small-modal li span {
+  font-size: 11px;
 }
 
 #welcome-modal-mobile-accept {
   position: absolute;
-  width: 65px;
-  bottom: 20px;
-  right: 20px;
+  width: 80px;
+  bottom: 16px;
+  right: 16px;
 }

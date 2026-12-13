@@ -24,9 +24,7 @@ import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 
 import './_welcomemessage.scss';
 
-// import nightImage from 'resources/interface-images/blue_night.svg';
 import nightImageShort from 'resources/interface-images/blue_night_short.svg';
-
 import coolField from 'resources/splash-screens/cool_field3.png'
 
 var classNames = require('classnames');
@@ -34,43 +32,30 @@ var classNames = require('classnames');
 class WelcomeModal extends Component {
   constructor () {
     super();
-    this.forumPost = "https://forum.wickeditor.com/t/scratch-like-cursor/18102";
     this.updates = [
-      "Frame Picker",
-      "Outside-Clip Viewer",
-      "Audio Scrubbing",
-    ] // No More than 3
-
-    /*let t1 = ["Guy de Bree", "Dimp", "Hyun's Dojo"]
-    let t2 = ["Constance Ye", "Dan Doggett", "Anonymous"]
-    let t3 = ["Gautaum Bose", "Trevor", "Jovanny Rodriguez", "André Bray", "Colin Fitz-Gerald"]
-    let t4 = ["Golan Levin", "Daniel Sun", "Benjamin Briand", "Joseph Hocking", "Charisse Hampton", "Jessie Young", "Bluecake", "O.K. Keyes", "Sarksus", "Laurens Bonnema", "Anonymous"]
-    let t5 = ["Joe", "Karlin Fox", "StepSwitcher", "Kandy Kat", "Ann Griffin", "Happyships", "Dixie Dorward", "Albin Rodriguex"]
-    this.patreonSupporters = t1.concat(t2, t3, t4, t5)*/
+      { title: 'FNF atlas export', detail: 'Sparrow, Multi-Sparrow, Packer, and Adobe Animate Texture Atlas (FlxAnimate), plus a Psych Engine character JSON.' },
+      { title: 'Clips from SVG and video', detail: 'SVG groups become their own layers. Video keeps its audio in sync.' },
+      { title: 'Property keyframes', detail: 'Position, Rotation, Scale, and Opacity can be keyed on their own tracks.' },
+      { title: 'Modern timeline', detail: 'Purple modern look, or switch back to Classic in Settings → Editor.' },
+      { title: 'Easing curves', detail: 'Preview how a tween moves, including a custom curve.' },
+      { title: 'Clip file export', detail: 'Save a selected clip out as its own file.' },
+    ];
   }
 
-  // Render updates as a list.
   renderUpdates = (className) => {
-    return  (
-      <ul className={classNames("updates-list", className)}>
-        {this.updates.map((update,i) => {
-          return (<li key={"update-" + i}>{update}</li>);
+    return (
+      <ul className={classNames('updates-list', className)}>
+        {this.updates.map((update, i) => {
+          return (
+            <li key={'update-' + i}>
+              <strong>{update.title}</strong>
+              <span>{update.detail}</span>
+            </li>
+          );
         })}
       </ul>
     );
   }
-
-  // Render a list of all Patreon supporters.
-  /*renderPatreonSupporters = (className) => {
-    return  (
-      <div className={classNames("supporter-list-container", className)}>
-        <a className="welcome-modal-highlight" target="_blank" rel="noopener noreferrer" href="https://www.patreon.com/WickEditor">Become a Patreon Supporter!</a>
-        <div className="supporter-list">
-          {this.patreonSupporters.join(", ")}
-        </div>
-      </div>
-    );
-  }*/
 
   renderMobileModal = (modalProps) => {
     return (
@@ -78,13 +63,12 @@ class WelcomeModal extends Component {
         {...modalProps}
         className="modal-body welcome-modal-mobile-body">
           <div className="welcome-modal-mobile-image-container">
-            <img className="welcome-modal-mobile-image" alt="Night sky with mountains, clouds, a moon and stars" src={nightImageShort}/>
+            <img className="welcome-modal-mobile-image" alt="" src={nightImageShort}/>
           </div>
           <div className="welcome-modal-mobile-content">
-            <div className="welcome-modal-title small-modal">A Wick Editor Fork</div>
-            <div className="welcome-modal-version small-modal"><a className="welcome-modal-highlight" target="_blank" rel="noopener noreferrer" href={this.forumPost}>Version {this.props.editorVersion}</a></div>
-            {this.renderUpdates("small-modal")}
-            {/*this.renderPatreonSupporters()*/}
+            <div className="welcome-modal-title small-modal">Didy Editor</div>
+            <div className="welcome-modal-version small-modal">Wick Editor fork · {this.props.editorVersion}</div>
+            {this.renderUpdates('small-modal')}
           </div>
           <div id="welcome-modal-mobile-accept">
               <ActionButton
@@ -106,17 +90,15 @@ class WelcomeModal extends Component {
 
         <div id="welcome-modal-interior-content">
           <div id="welcome-image-container" className="welcome-modal-main-container">
-            <img id="welcome-image" alt="Night sky with mountains, clouds, a moon and stars" src={coolField} />
+            <img id="welcome-image" alt="" src={coolField} />
           </div>
           <div id="welcome-message-container" className="modal-main-container">
-            <div id="welcome-modal-title" className="welcome-modal-item">Welcome To Wick Editor!</div>
-            <div id="welcome-modal-version" className="welcome-modal-item"><a className="welcome-modal-highlight" target="_blank" rel="noopener noreferrer" href={this.forumPost}>StickmanRed's Fork</a></div>
-            <div id="welcome-modal-subtitle" className="welcome-modal-item">This fork includes:</div>
+            <div id="welcome-modal-title" className="welcome-modal-item">Didy Editor</div>
+            <div id="welcome-modal-version" className="welcome-modal-item">A Wick Editor fork · {this.props.editorVersion}</div>
+            <div id="welcome-modal-subtitle" className="welcome-modal-item">What this fork adds</div>
             <div id="welcome-modal-message" className="welcome-modal-item">
               {this.renderUpdates()}
-              {/*this.renderPatreonSupporters("desktop-modal")*/}
             </div>
-            <div id="welcome-modal-forum-link" className="welcome-modal-item">Check out <a className="welcome-modal-highlight" target="_blank" rel="noopener noreferrer" href="https://forum.wickeditor.com/t/candlestick-1-0-a-new-fork-of-wick-editor/23174">Candlestick</a>, a more actively maintained fork of Wick Editor!</div>
             <div id="welcome-modal-footer">
               <div id="welcome-modal-accept">
                 <ActionButton

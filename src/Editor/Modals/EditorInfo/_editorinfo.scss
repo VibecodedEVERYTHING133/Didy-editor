@@ -1,24 +1,34 @@
 
 .editor-info-modal-container {
-    width: 250px;
-    height: 325px;
+    width: 280px;
+    height: 400px;
 }
 
 .editor-info-icon {
     width: 100px;
-    height: 100px; 
-    margin: 0 auto; 
+    height: 100px;
+    margin: 0 auto;
     margin-bottom: 8px;
 }
 
 .editor-info-name {
-    font-size: 24px; 
+    font-size: 24px;
     color: white;
     text-align: center;
+    font-weight: 700;
 }
 
 .editor-info-version {
-    color: white;
+    color: #c9a6ff;
     justify-content: center;
     text-align: center;
+    font-weight: 600;
+}
+
+.editor-info-blurb {
+    color: #d8d0e6;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+    margin: 8px 8px 10px;
 }

@@ -29,7 +29,7 @@ class WelcomeModal extends Component {
     render () {
         return (
             <WickModal
-            open={this.props.open} 
+            open={this.props.open}
             toggle={this.props.toggle}
             className="editor-info-modal-container"
             overlayClassName="editor-info-modal-overlay">
@@ -37,8 +37,9 @@ class WelcomeModal extends Component {
                     <div className="editor-info-icon">
                         <ToolIcon name="mascot"/>
                     </div>
-                    <div className="editor-info-name">Wick Editor</div>
-                    <div className="editor-info-version">Version {this.props.editorVersion}</div>
+                    <div className="editor-info-name">Didy Editor</div>
+                    <div className="editor-info-version">Wick Editor {this.props.editorVersion}</div>
+                    <div className="editor-info-blurb">FNF atlas export, modern timeline, property keyframes, and SVG / video clips.</div>
                     <a className="editor-info-link" href="https://www.wickeditor.com/#/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms and Conditions</a>
                     <br/>
                     <a className="editor-info-link" href="https://www.wickeditor.com/#/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
@@ -53,7 +54,7 @@ class WelcomeModal extends Component {
                             text="Open Source Notices"
                             action={() => {this.props.openModal("OpenSourceNotices")}} />
                     </div>
-                </div> 
+                </div>
             </WickModal>
         );
     }
