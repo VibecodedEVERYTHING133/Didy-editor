@@ -1247,11 +1247,13 @@ class EditorCore extends Component {
       exporting: true,
     });
     // Default to half size so the spritesheet stays a sensible size.
-    let width = args.width || Math.round(this.project.width / 2);
-    let height = args.height || Math.round(this.project.height / 2);
+    // The engine only renders correctly at the project's own size, so render
+    // full size and scale each frame down afterwards.
+    let targetW = args.width || Math.round(this.project.width / 2);
+    let targetH = args.height || Math.round(this.project.height / 2);
     this.project.generateImageSequence({
-      width: width,
-      height: height,
+      width: this.project.width,
+      height: this.project.height,
       onProgress: (completed, maxFrames) => {
         this.setState({
           renderStatusMessage: "Rendered " + completed + "/" + maxFrames + " frames",
@@ -1259,11 +1261,21 @@ class EditorCore extends Component {
         });
       },
       onFinish: (images) => {
-        this.hideWaitOverlay();
-        this.closeActiveModal();
-        this.setState({
-          exporting: false,
-          sparrowExport: { name: args.name || this.project.name, frames: images },
+        let scaled = images.map((img) => new Promise((resolve) => {
+          let c = document.createElement('canvas');
+          c.width = targetW; c.height = targetH;
+          c.getContext('2d').drawImage(img, 0, 0, targetW, targetH);
+          let out = new Image();
+          out.onload = () => resolve(out);
+          out.src = c.toDataURL('image/png');
+        }));
+        Promise.all(scaled).then((frames) => {
+          this.hideWaitOverlay();
+          this.closeActiveModal();
+          this.setState({
+            exporting: false,
+            sparrowExport: { name: args.name || this.project.name, frames: frames },
+          });
         });
       },
     });
