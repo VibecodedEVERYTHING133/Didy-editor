@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { buildSparrowAtlas, buildPsychCharacterJSON, cleanAnimName } from 'Editor/export/SparrowExport';
+import { exportAtlas, FORMATS, buildPsychCharacterJSON, cleanAnimName } from 'Editor/export/SparrowExport';
 import './_sparrowexportmodal.scss';
 
 const DEFAULT_NAMES = ['Idle', 'Left', 'Down', 'Up', 'Right'];
@@ -19,6 +19,7 @@ export default class SparrowExportModal extends Component {
       segments: [{name: 'Idle', start: 0, fps: this.props.fps || 24, loop: false}],
       playing: false,
       psych: true,
+      format: 'sparrow',
       selected: 0,
       busy: false,
     };
@@ -100,14 +101,16 @@ export default class SparrowExportModal extends Component {
     this.setState({busy: true});
     var ranges = this.segmentRanges();
     var base = cleanAnimName(this.props.name).replace(/ /g, '_') || 'sprites';
-    buildSparrowAtlas(this.props.frames, ranges, base, (res) => {
+    var fmt = this.state.format;
+    exportAtlas(this.props.frames, ranges, base, fmt, (res) => {
       if (!res) { this.setState({busy: false}); return; }
       var zip = new window.JSZip();
-      zip.file(base + '.png', res.png);
-      zip.file(base + '.xml', res.xml);
-      if (this.state.psych) zip.file(base + '.json', buildPsychCharacterJSON(ranges, base));
+      res.files.forEach((f) => zip.file(f.path, f.data));
+      if (this.state.psych && (fmt === 'sparrow' || fmt === 'multisparrow')) {
+        zip.file(base + '.json', buildPsychCharacterJSON(ranges, res.images.join(',')));
+      }
       zip.generateAsync({type: 'blob'}).then((blob) => {
-        window.saveFileFromWick(blob, base + '_sparrow', '.zip');
+        window.saveFileFromWick(blob, base + '_' + fmt, '.zip');
         this.setState({busy: false});
         this.props.onDone();
       });
@@ -177,10 +180,19 @@ export default class SparrowExportModal extends Component {
               <button key={p} onClick={() => this.rename(this.state.selected, p)}>{p}</button>
             ))}
           </div>
-          <label className="spx-psych">
+          <div className="spx-format">
+            <span>Format: </span>
+            <select value={this.state.format} onChange={(e) => this.setState({format: e.target.value})}>
+              {FORMATS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+            </select>
+          </div>
+          {(this.state.format === 'animate') && (
+            <div className="spx-note">Exports a folder for FlxAnimate: Animation.json + spritemap1.json + spritemap1.png. Pick animations in game by frame label (the names above).</div>
+          )}
+          {(this.state.format === 'sparrow' || this.state.format === 'multisparrow') && <label className="spx-psych">
             <input type="checkbox" checked={this.state.psych} onChange={(e) => this.setState({psych: e.target.checked})} />
             {' '}Also export a Psych Engine character .json (fps, loop, anim names)
-          </label>
+          </label>}
           <div className="spx-buttons">
             <button className="spx-split" onClick={this.splitHere}>New animation here</button>
             <button onClick={() => { this.stop(); this.props.onCancel(); }}>Cancel</button>

@@ -49,3 +49,6 @@
 .spx-play { background: transparent; border: 2px solid currentColor; color: inherit; width: 32px; height: 28px; cursor: pointer; border-radius: 3px; }
 .spx-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; button { padding: 4px 10px; font-size: 13px; border: none; border-radius: 3px; cursor: pointer; background: $editor-modal-dark; color: $editor-primary-text; } }
 .spx-psych { display: block; margin-top: 8px; font-size: 13px; }
+
+.spx-format { margin-top: 8px; font-size: 14px; select { font-size: 14px; max-width: 100%; padding: 3px; } }
+.spx-note { margin-top: 6px; font-size: 12px; opacity: 0.85; }

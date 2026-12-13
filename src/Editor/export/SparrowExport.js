@@ -36,23 +36,22 @@ export function cleanAnimName(name) {
   return (name || 'Anim').replace(/[^A-Za-z0-9_ \-]/g, '').trim() || 'Anim';
 }
 
-export function buildSparrowAtlas(frames, segments, imageName, callback) {
-  if (!frames.length) { callback(null); return; }
-  var fw = frames[0].naturalWidth || frames[0].width;
-  var fh = frames[0].naturalHeight || frames[0].height;
+export var FORMATS = [
+  {id: 'sparrow', label: 'Sparrow (.png + .xml) - FNF standard'},
+  {id: 'multisparrow', label: 'Multi-Sparrow (several .png + .xml pages)'},
+  {id: 'packer', label: 'Packer (.png + .txt)'},
+  {id: 'animate', label: 'Adobe Animate Texture Atlas (FlxAnimate folder)'},
+];
 
-  var items = [];
-  segments.forEach(function (seg) {
-    var prefix = cleanAnimName(seg.name);
-    for (var i = seg.start; i <= seg.end && i < frames.length; i++) {
-      var b = trimmedBounds(frames[i], fw, fh);
-      items.push({img: frames[i], b: b, name: prefix + String(i - seg.start).padStart(4, '0')});
-    }
-  });
-  if (!items.length) { callback(null); return; }
-
-  // Shelf packing.
+function packPages(items, maxSize) {
   var pad = 2;
+  var pages = [];
+  var page = null;
+  function newPage() {
+    page = {items: [], x: 0, y: 0, rowH: 0, w: 0};
+    pages.push(page);
+  }
+  // Decide a page width from the total area (power of two, capped).
   var area = 0, maxW = 0;
   items.forEach(function (it) {
     area += (it.b.w + pad) * (it.b.h + pad);
@@ -60,35 +59,117 @@ export function buildSparrowAtlas(frames, segments, imageName, callback) {
   });
   var target = Math.max(maxW, Math.ceil(Math.sqrt(area) * 1.15));
   var sheetW = 1; while (sheetW < target) sheetW *= 2;
-  if (sheetW > 4096) sheetW = Math.max(4096, maxW);
-  var x = 0, y = 0, rowH = 0;
+  sheetW = Math.min(sheetW, Math.max(maxSize, maxW));
+  newPage();
   items.forEach(function (it) {
-    if (x + it.b.w + pad > sheetW) { x = 0; y += rowH; rowH = 0; }
-    it.sx = x; it.sy = y;
-    x += it.b.w + pad;
-    if (it.b.h + pad > rowH) rowH = it.b.h + pad;
+    if (page.x + it.b.w + pad > sheetW) { page.x = 0; page.y += page.rowH; page.rowH = 0; }
+    if (page.y + it.b.h + pad > maxSize && page.items.length) { newPage(); }
+    it.sx = page.x; it.sy = page.y; it.page = pages.length - 1;
+    page.items.push(it);
+    page.x += it.b.w + pad;
+    if (it.b.h + pad > page.rowH) page.rowH = it.b.h + pad;
   });
-  var sheetH = y + rowH;
+  pages.forEach(function (pg) { pg.w = sheetW; pg.h = pg.y + pg.rowH; });
+  return pages;
+}
 
-  var canvas = document.createElement('canvas');
-  canvas.width = sheetW; canvas.height = sheetH;
-  var ctx = canvas.getContext('2d');
-  var lines = ['<?xml version="1.0" encoding="utf-8"?>',
-    '<TextureAtlas imagePath="' + esc(imageName) + '.png">'];
-  items.forEach(function (it) {
-    if (!it.b.empty) {
-      ctx.drawImage(it.img, it.b.x, it.b.y, it.b.w, it.b.h, it.sx, it.sy, it.b.w, it.b.h);
-    }
+function renderPage(pg) {
+  return new Promise(function (resolve) {
+    var canvas = document.createElement('canvas');
+    canvas.width = pg.w; canvas.height = pg.h;
+    var ctx = canvas.getContext('2d');
+    pg.items.forEach(function (it) {
+      if (!it.b.empty) ctx.drawImage(it.img, it.b.x, it.b.y, it.b.w, it.b.h, it.sx, it.sy, it.b.w, it.b.h);
+    });
+    canvas.toBlob(resolve, 'image/png');
+  });
+}
+
+function sparrowXML(pg, imageFile) {
+  var lines = ['<?xml version="1.0" encoding="utf-8"?>', '<TextureAtlas imagePath="' + esc(imageFile) + '">'];
+  pg.items.forEach(function (it) {
     lines.push('\t<SubTexture name="' + esc(it.name) + '" x="' + it.sx + '" y="' + it.sy +
       '" width="' + it.b.w + '" height="' + it.b.h +
       '" frameX="' + (-it.b.x) + '" frameY="' + (-it.b.y) +
-      '" frameWidth="' + fw + '" frameHeight="' + fh + '"/>');
+      '" frameWidth="' + it.fw + '" frameHeight="' + it.fh + '"/>');
   });
   lines.push('</TextureAtlas>');
+  return lines.join('\n') + '\n';
+}
 
-  canvas.toBlob(function (png) {
-    callback({png: png, xml: lines.join('\n') + '\n', width: sheetW, height: sheetH, count: items.length});
-  }, 'image/png');
+/**
+ * Build the files for an atlas export.
+ * format: 'sparrow' | 'multisparrow' | 'packer' | 'animate'
+ * callback({files: [{path, data}], images: [imageBaseNames], count}) or null.
+ */
+export function exportAtlas(frames, segments, base, format, callback) {
+  if (!frames.length) { callback(null); return; }
+  var fw = frames[0].naturalWidth || frames[0].width;
+  var fh = frames[0].naturalHeight || frames[0].height;
+  var trim = format !== 'packer'; // the Packer format has no offset fields
+  var items = [];
+  segments.forEach(function (seg) {
+    var prefix = cleanAnimName(seg.name);
+    for (var i = seg.start; i <= seg.end && i < frames.length; i++) {
+      var b = trim ? trimmedBounds(frames[i], fw, fh) : {x: 0, y: 0, w: fw, h: fh};
+      items.push({img: frames[i], b: b, fw: fw, fh: fh, anim: prefix, idx: i - seg.start,
+        name: prefix + String(i - seg.start).padStart(4, '0')});
+    }
+  });
+  if (!items.length) { callback(null); return; }
+
+  var maxSize = format === 'multisparrow' ? 2048 : 4096;
+  var pages = packPages(items, maxSize);
+  Promise.all(pages.map(renderPage)).then(function (blobs) {
+    var files = [], images = [];
+    if (format === 'sparrow' || format === 'multisparrow') {
+      pages.forEach(function (pg, i) {
+        var nm = (pages.length > 1 || format === 'multisparrow') && i > 0 ? base + (i + 1) : base;
+        images.push(nm);
+        files.push({path: nm + '.png', data: blobs[i]});
+        files.push({path: nm + '.xml', data: sparrowXML(pg, nm + '.png')});
+      });
+    } else if (format === 'packer') {
+      pages.forEach(function (pg, i) {
+        var nm = i > 0 ? base + (i + 1) : base;
+        images.push(nm);
+        files.push({path: nm + '.png', data: blobs[i]});
+        files.push({path: nm + '.txt', data: pg.items.map(function (it) {
+          return it.name + ' = ' + it.sx + ' ' + it.sy + ' ' + it.b.w + ' ' + it.b.h;
+        }).join('\n') + '\n'});
+      });
+    } else if (format === 'animate') {
+      var prefix = base + '/';
+      pages.forEach(function (pg, i) {
+        var n = i + 1;
+        files.push({path: prefix + 'spritemap' + n + '.png', data: blobs[i]});
+        files.push({path: prefix + 'spritemap' + n + '.json', data: JSON.stringify({
+          ATLAS: {SPRITES: pg.items.map(function (it) {
+            return {SPRITE: {name: it.name, x: it.sx, y: it.sy, w: it.b.w, h: it.b.h, rotated: false}};
+          })},
+          meta: {app: 'Didy Editor', version: '1.0', image: 'spritemap' + n + '.png', format: 'RGBA8888',
+            size: {w: pg.w, h: pg.h}, resolution: '1'},
+        })});
+      });
+      // One layer; the first frame of each animation carries its name as a frame label.
+      var frs = [];
+      var t = 0;
+      items.forEach(function (it) {
+        var fr = {I: t, DU: 1, E: [{ASI: {N: it.name,
+          M3D: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, it.b.x, it.b.y, 0, 1]}}]};
+        if (it.idx === 0) fr.N = it.anim;
+        frs.push(fr);
+        t += 1;
+      });
+      var fps = (segments[0] && segments[0].fps) || 24;
+      files.push({path: prefix + 'Animation.json', data: JSON.stringify({
+        AN: {N: base, SN: base, TL: {L: [{LN: 'Layer_1', FR: frs}]}},
+        SD: {S: []},
+        MD: {FRT: fps},
+      })});
+    }
+    callback({files: files, images: images, count: items.length});
+  });
 }
 
 const PSYCH_NAMES = {idle: 'idle', left: 'singLEFT', down: 'singDOWN', up: 'singUP', right: 'singRIGHT'};
