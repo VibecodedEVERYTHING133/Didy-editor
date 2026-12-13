@@ -441,13 +441,6 @@ class ExportOptions extends Component {
               </div>
             </div>
           </div>
-          <div className="export-modal-button-container didy-sprite-launcher">
-            <ActionButton
-              color='gray-green'
-              action={() => this.props.openModal('SpriteSheetExport')}
-              text="FNF Sprite Sheet Export"
-            />
-          </div>
           {this.renderAdvancedOptions()}
         </div>
       );

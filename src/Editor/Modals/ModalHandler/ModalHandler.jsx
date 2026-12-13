@@ -24,7 +24,6 @@ import AutosaveWarning from '../AutosaveWarning/AutosaveWarning';
 import WelcomeMessage from '../WelcomeMessage/WelcomeMessage';
 import MakeAnimated from '../MakeAnimated/MakeAnimated';
 import ExportOptions from '../ExportOptions/ExportOptions';
-import SpriteSheetExport from '../ExportOptions/SpriteSheetExport';
 import GeneralWarning from '../GeneralWarning/GeneralWarning';
 import ExportMedia from '../ExportMedia/ExportMedia';
 import SettingsModal from '../SettingsModal/SettingsModal';
@@ -87,11 +86,6 @@ class ModalHandler extends Component {
           projectName={this.props.project.name}
           project={this.props.project}
           />
-        <SpriteSheetExport
-          open={this.props.activeModalName === 'SpriteSheetExport'}
-          toggle={this.props.closeActiveModal}
-          project={this.props.project}
-        />
         <GeneralWarning
           openModal={this.props.openModal}
           toggle={this.props.closeActiveModal}
