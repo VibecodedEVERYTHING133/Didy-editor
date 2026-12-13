@@ -90,7 +90,11 @@ class ExportOptions extends Component {
       height: this.state.useAdvanced ? this.state.exportHeight : undefined,
     }
 
-    if (type === 'GIF') {
+    if (type === 'CLIP' || type === 'WICKOBJ') {
+      const run = this.props.exportSelectedClipAsFile
+        || (window.editor && window.editor.exportSelectedClipAsFile);
+      if (run) { run(this.state.name); this.props.toggle(); }
+    } else if (type === 'GIF') {
       this.props.exportProjectAsGif(args);
     } else if (type === 'VIDEO') {
       this.props.exportProjectAsVideo(args);
@@ -102,6 +106,8 @@ class ExportOptions extends Component {
       this.props.toggle();
     } else if (type === 'IMAGE_SEQUENCE') {
       this.props.exportProjectAsImageSequence(args);
+    } else if (type === 'SPARROW') {
+      this.props.exportProjectAsSparrow(args);
     } else if (type === 'AUDIO_TRACK') {
       this.props.exportProjectAsAudioTrack(args);
       this.props.toggle();
@@ -394,6 +400,23 @@ class ExportOptions extends Component {
             <div className={classNames("export-info-item", this.props.isMobile && "mobile")}>
               <ObjectInfo
                 className="export-object-info"
+                title="Sparrow XML (FNF)"
+                rows={[
+                  { text: "Spritesheet .png + .xml in a .zip", icon: "check" },
+                  { text: "Name animations like Idle, Left", icon: "check" },
+                  { text: "Half size unless Resolution Options is on", icon: "check" },
+                ]} />
+              <div className="export-modal-button-container">
+              <ActionButton
+                color='gray-green'
+                action={() => { this.createAndToggle('SPARROW') }}
+                text="Export Sparrow XML"
+                />
+              </div>
+            </div>
+            <div className={classNames("export-info-item", this.props.isMobile && "mobile")}>
+              <ObjectInfo
+                className="export-object-info"
                 title="Image SVG"
                 rows={[
                   {
@@ -459,6 +482,32 @@ class ExportOptions extends Component {
     );
   }
 
+
+  renderClipInfo = () => {
+    return (
+      <div className={classNames("export-info-container", this.props.isMobile && "mobile")}>
+        <div className={classNames("export-info-item", this.props.isMobile && "mobile")}>
+          <ObjectInfo
+            className="export-object-info"
+            title="Selected Clip"
+            rows={[
+              { text: "Exports one clip only", icon: "check" },
+              { text: "Saves a .wickobj file", icon: "check" },
+              { text: "Select a clip on canvas first", icon: "check" }
+            ]}>
+          </ObjectInfo>
+          <div className="export-modal-button-container">
+            <ActionButton
+              color='gray-green'
+              action={() => { this.createAndToggle("CLIP") }}
+              text="Export Selected Clip"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   renderDesktop = () => {
     window.allowedExportTypes = window.allowedExportTypes.sort((a, b) => {
       let order = ["Animation", "Interactive", "Audio", "Images"];
@@ -485,12 +534,13 @@ class ExportOptions extends Component {
               aria-label="project name" />
           </div>
           <TabbedInterface
-            tabNames={allowedExportTypes}
+            tabNames={allowedExportTypes.indexOf('Clip') > -1 ? allowedExportTypes : allowedExportTypes.concat(['Clip'])}
             onTabSelect={this.setSubTab}>
               { allowedExportTypes.indexOf('Animation') > -1 && this.renderAnimatedInfo()}
               { allowedExportTypes.indexOf('Interactive') > -1 && this.renderInteractiveInfo()}
               { allowedExportTypes.indexOf('Audio') > -1 && this.renderAudioInfo()}
               { allowedExportTypes.indexOf('Images') > -1 && this.renderImageInfo()}
+              {this.renderClipInfo()}
           </TabbedInterface>
         </div>
       </WickModal>

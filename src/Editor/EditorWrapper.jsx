@@ -24,6 +24,7 @@ import { ToastContainer } from 'react-toastify';
 import { GlobalHotKeys } from 'react-hotkeys';
 import ErrorPage from './Util/ErrorPage';
 import ModalHandler from './Modals/ModalHandler/ModalHandler';
+import SparrowExportModal from './Modals/SparrowExportModal/SparrowExportModal';
 import SVGGroupingModal from './Modals/SVGGroupingModal/SVGGroupingModal';
 import { Hook, Unhook } from 'console-feed';
 
@@ -73,6 +74,13 @@ export default function EditorWrapper(props) {
                             onCancel={props.editor.closeSVGGrouping} />
                     );
                 })()}
+                {props.editor.state.sparrowExport && (
+                    <SparrowExportModal
+                        name={props.editor.state.sparrowExport.name}
+                        frames={props.editor.state.sparrowExport.frames}
+                        onDone={props.editor.closeSparrowExport}
+                        onCancel={props.editor.closeSparrowExport} />
+                )}
                 <ModalHandler
                     getRenderSize={props.editor.getRenderSize}
                     activeModalName={props.editor.state.activeModalName}
@@ -88,6 +96,7 @@ export default function EditorWrapper(props) {
                     exportProjectAsStandaloneZip={props.editor.exportProjectAsStandaloneZip}
                     exportProjectAsStandaloneHTML={props.editor.exportProjectAsStandaloneHTML}
                     exportProjectAsImageSequence={props.editor.exportProjectAsImageSequence}
+                    exportProjectAsSparrow={props.editor.exportProjectAsSparrow}
                     exportProjectAsAudioTrack={props.editor.exportProjectAsAudioTrack}
                     warningModalInfo={props.editor.state.warningModalInfo}
                     loadAutosavedProject={props.editor.loadAutosavedProject}
@@ -112,6 +121,7 @@ export default function EditorWrapper(props) {
                     setToolSetting={props.editor.setToolSetting}
                     getToolSettingRestrictions={props.editor.getToolSettingRestrictions}
                     exportProjectAsImageSVG={props.editor.exportProjectAsImageSVG}
+                    exportSelectedClipAsFile={props.editor.exportSelectedClipAsFile}
                     builtinPreviews={props.editor.builtinPreviews}
                     addFileToBuiltinPreviews={props.editor.addFileToBuiltinPreviews}
                     isAssetInLibrary={props.editor.isAssetInLibrary}

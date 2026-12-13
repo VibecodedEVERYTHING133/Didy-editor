@@ -79,8 +79,10 @@ class ModalHandler extends Component {
           exportProjectAsStandaloneHTML={this.props.exportProjectAsStandaloneHTML}
           exportProjectAsVideo={this.props.exportProjectAsVideo}
           exportProjectAsImageSequence={this.props.exportProjectAsImageSequence}
+          exportProjectAsSparrow={this.props.exportProjectAsSparrow}
           exportProjectAsAudioTrack={this.props.exportProjectAsAudioTrack}
           exportProjectAsImageSVG={this.props.exportProjectAsImageSVG}
+          exportSelectedClipAsFile={this.props.exportSelectedClipAsFile}
           open={this.props.activeModalName === 'ExportOptions'}
           projectName={this.props.project.name}
           project={this.props.project}

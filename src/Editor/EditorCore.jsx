@@ -1236,6 +1236,44 @@ class EditorCore extends Component {
   }
 
   /**
+   * Render the project's frames, then open the Sparrow XML (FNF) naming screen.
+   */
+  exportProjectAsSparrow = (args) => {
+    this.openModal('ExportMedia');
+    this.setState({
+      renderProgress: 0,
+      renderType: "image sequence",
+      renderStatusMessage: "Rendering frames.",
+      exporting: true,
+    });
+    // Default to half size so the spritesheet stays a sensible size.
+    let width = args.width || Math.round(this.project.width / 2);
+    let height = args.height || Math.round(this.project.height / 2);
+    this.project.generateImageSequence({
+      width: width,
+      height: height,
+      onProgress: (completed, maxFrames) => {
+        this.setState({
+          renderStatusMessage: "Rendered " + completed + "/" + maxFrames + " frames",
+          renderProgress: 10 + (90 * (completed / maxFrames)),
+        });
+      },
+      onFinish: (images) => {
+        this.hideWaitOverlay();
+        this.closeActiveModal();
+        this.setState({
+          exporting: false,
+          sparrowExport: { name: args.name || this.project.name, frames: images },
+        });
+      },
+    });
+  }
+
+  closeSparrowExport = () => {
+    this.setState({ sparrowExport: null });
+  }
+
+  /**
    * Export the current project as a video.
    */
   exportProjectAsVideo = (args) => {
