@@ -157,7 +157,7 @@
   width: 50%;
 }
 
-/* Nicer resolution presets */
+/* Nicer resolution presets (Didy) */
 .project-settings-presets-container {
   height: auto;
   min-height: 44px;
@@ -182,7 +182,7 @@
   background: rgba(178, 107, 255, 0.12);
   border: 1px solid rgba(178, 107, 255, 0.28);
   color: #efe6ff;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 .project-settings-modal-preset:hover {
   background: rgba(178, 107, 255, 0.28);
