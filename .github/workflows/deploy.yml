@@ -51,6 +51,9 @@ jobs:
       - name: Separated property tween channels
         run: python3 scripts/wire-separated-prop-tweens.py
 
+      - name: Purple modern timeline accents
+        run: python3 scripts/wire-purple-timeline.py
+
       - uses: actions/setup-node@v4
         with:
           node-version: 18
