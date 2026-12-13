@@ -79,6 +79,7 @@ export default function EditorWrapper(props) {
                         name={props.editor.state.sparrowExport.name}
                         frames={props.editor.state.sparrowExport.frames}
                         fps={props.editor.project.framerate}
+                        project={props.editor.project}
                         onDone={props.editor.closeSparrowExport}
                         onCancel={props.editor.closeSparrowExport} />
                 )}

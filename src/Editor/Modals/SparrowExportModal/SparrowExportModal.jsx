@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { exportAtlas, FORMATS, buildPsychCharacterJSON, cleanAnimName } from 'Editor/export/SparrowExport';
+import { exportAtlas, exportAnimateRig, FORMATS, buildPsychCharacterJSON, cleanAnimName } from 'Editor/export/SparrowExport';
 import './_sparrowexportmodal.scss';
 
 const DEFAULT_NAMES = ['Idle', 'Left', 'Down', 'Up', 'Right'];
@@ -20,6 +20,7 @@ export default class SparrowExportModal extends Component {
       playing: false,
       psych: true,
       format: 'sparrow',
+      rig: true,
       selected: 0,
       busy: false,
     };
@@ -102,7 +103,7 @@ export default class SparrowExportModal extends Component {
     var ranges = this.segmentRanges();
     var base = cleanAnimName(this.props.name).replace(/ /g, '_') || 'sprites';
     var fmt = this.state.format;
-    exportAtlas(this.props.frames, ranges, base, fmt, (res) => {
+    var finish = (res) => {
       if (!res) { this.setState({busy: false}); return; }
       var zip = new window.JSZip();
       res.files.forEach((f) => zip.file(f.path, f.data));
@@ -114,7 +115,16 @@ export default class SparrowExportModal extends Component {
         this.setState({busy: false});
         this.props.onDone();
       });
-    });
+    };
+    if (fmt === 'animate' && this.props.project && this.state.rig) {
+      exportAnimateRig(this.props.project, this.props.frames.length, ranges, base, (res) => {
+        if (res) { finish(res); return; }
+        // No clips to rig: fall back to baked frames.
+        exportAtlas(this.props.frames, ranges, base, fmt, finish);
+      });
+    } else {
+      exportAtlas(this.props.frames, ranges, base, fmt, finish);
+    }
   }
 
   render() {
@@ -187,7 +197,13 @@ export default class SparrowExportModal extends Component {
             </select>
           </div>
           {(this.state.format === 'animate') && (
-            <div className="spx-note">Exports a folder for FlxAnimate: Animation.json + spritemap1.json + spritemap1.png. Pick animations in game by frame label (the names above).</div>
+            <div className="spx-note">Exports a folder for FlxAnimate. Pick animations in game by frame label (the names above).</div>
+          )}
+          {(this.state.format === 'animate') && (
+            <label className="spx-psych">
+              <input type="checkbox" checked={this.state.rig} onChange={(e) => this.setState({rig: e.target.checked})} />
+              {' '}Rig mode: each clip (limb) is saved once in the spritemap and your tweens/movement become animation data. Turn off to bake whole frames.
+            </label>
           )}
           {(this.state.format === 'sparrow' || this.state.format === 'multisparrow') && <label className="spx-psych">
             <input type="checkbox" checked={this.state.psych} onChange={(e) => this.setState({psych: e.target.checked})} />

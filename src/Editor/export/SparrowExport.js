@@ -206,3 +206,143 @@ export function buildPsychCharacterJSON(segments, imageName) {
     _editor_isPlayer: false,
   }, null, '\t');
 }
+
+/**
+ * Rig export for Adobe Animate Texture Atlas / FlxAnimate.
+ * Every clip (limb) on the root timeline is rasterized ONCE into the spritemap,
+ * and the animation (tweens included) is written as per-frame transforms.
+ *
+ * project:   the Wick project
+ * frameCount: number of frames in the root timeline
+ * segments:  [{name, start, end, fps}] (0-based inclusive)
+ * callback(result | null)  null when the timeline has no clips to rig.
+ */
+export function exportAnimateRig(project, frameCount, segments, base, callback) {
+  var paper = window.paper;
+  var timeline = project.root.timeline;
+  var oldPos = timeline.playheadPosition;
+  var oldFocus = project.focus;
+  project.history.saveSnapshot('before-rig-export');
+  project.selection.clear();
+  project.focus = project.root;
+
+  var sprites = {};      // clip uuid -> sprite info
+  var spriteList = [];
+  var limbLayers = {};   // key -> {key, order, runs: []}
+  var perFrame = [];
+
+  function rasterize(clip) {
+    var group = clip.view && clip.view.group;
+    if (!group) return null;
+    var g = group.clone({insert: false});
+    g.matrix.reset();
+    var bounds = g.bounds;
+    if (!bounds || bounds.width < 1 || bounds.height < 1) return null;
+    var raster = g.rasterize(72, false);
+    var canvas = raster.canvas || raster.getCanvas && raster.getCanvas();
+    if (!canvas) return null;
+    var pv = clip.pivot || {x: 0, y: 0};
+    return {
+      img: canvas, ox: raster.bounds.x, oy: raster.bounds.y,
+      pivotX: group.pivot ? group.pivot.x : (pv.x || 0), pivotY: group.pivot ? group.pivot.y : (pv.y || 0),
+    };
+  }
+
+  try {
+    for (var f = 1; f <= frameCount; f++) {
+      timeline.playheadPosition = f;
+      var layers = timeline.layers;
+      layers.forEach(function (layer) {
+        var fr = layer.getFrameAtPlayheadPosition(f);
+        if (fr && fr.applyTweenTransforms) fr.applyTweenTransforms();
+      });
+      project.view.render();
+      var rec = [];
+      layers.forEach(function (layer, li) {
+        var fr = layer.getFrameAtPlayheadPosition(f);
+        if (!fr) return;
+        var clips = fr.clips || [];
+        clips.forEach(function (clip, ci) {
+          var sp = sprites[clip.uuid];
+          if (!sp) {
+            var r = rasterize(clip);
+            if (!r) return;
+            sp = sprites[clip.uuid] = Object.assign(r, {
+              name: (clip.identifier ? cleanAnimName(clip.identifier).replace(/ /g, '_') : 'limb') + '_' + spriteList.length,
+            });
+            spriteList.push(sp);
+          }
+          var m = new paper.Matrix(clip.transformation.matrix);
+          var u = sp.ox - sp.pivotX, v = sp.oy - sp.pivotY;
+          var key = li + ':' + ci;
+          rec.push({
+            key: key, order: li * 1000 + (999 - ci), sprite: sp,
+            m: [m.a, m.b, m.c, m.d, m.tx + m.a * u + m.c * v, m.ty + m.b * u + m.d * v],
+            layerName: (clip.identifier || ('Layer' + (li + 1))) + '_' + (ci + 1),
+          });
+        });
+      });
+      perFrame.push(rec);
+    }
+  } finally {
+    project.history.loadSnapshot('before-rig-export');
+    project.focus = oldFocus || project.root;
+    project.root.timeline.playheadPosition = oldPos;
+    project.view.render();
+  }
+
+  if (!spriteList.length) { callback(null); return; }
+
+  // Build one Adobe layer per limb slot; merge identical consecutive frames.
+  perFrame.forEach(function (rec, i) {
+    rec.forEach(function (e) {
+      var L = limbLayers[e.key] || (limbLayers[e.key] = {order: e.order, name: e.layerName, runs: []});
+      var last = L.runs[L.runs.length - 1];
+      var same = last && last.end === i - 1 && last.sprite === e.sprite &&
+        last.m.every(function (x, k) { return Math.abs(x - e.m[k]) < 1e-6; });
+      if (same) last.end = i;
+      else L.runs.push({start: i, end: i, sprite: e.sprite, m: e.m});
+    });
+  });
+  var layerList = Object.keys(limbLayers).map(function (k) { return limbLayers[k]; })
+    .sort(function (a, b) { return a.order - b.order; });
+
+  var items = spriteList.map(function (sp) {
+    sp.b = {x: 0, y: 0, w: sp.img.width, h: sp.img.height};
+    sp.fw = sp.b.w; sp.fh = sp.b.h;
+    return sp;
+  });
+  var pages = packPages(items, 4096);
+  Promise.all(pages.map(renderPage)).then(function (blobs) {
+    var prefix = base + '/';
+    var files = [];
+    pages.forEach(function (pg, i) {
+      var n = i + 1;
+      files.push({path: prefix + 'spritemap' + n + '.png', data: blobs[i]});
+      files.push({path: prefix + 'spritemap' + n + '.json', data: JSON.stringify({
+        ATLAS: {SPRITES: pg.items.map(function (it) {
+          return {SPRITE: {name: it.name, x: it.sx, y: it.sy, w: it.b.w, h: it.b.h, rotated: false}};
+        })},
+        meta: {app: 'Didy Editor', version: '1.0', image: 'spritemap' + n + '.png', format: 'RGBA8888',
+          size: {w: pg.w, h: pg.h}, resolution: '1'},
+      })});
+    });
+    var L = layerList.map(function (ly) {
+      return {LN: ly.name, FR: ly.runs.map(function (r) {
+        var m = r.m;
+        return {I: r.start, DU: r.end - r.start + 1, E: [{ASI: {N: r.sprite.name,
+          M3D: [m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, 1, 0, m[4], m[5], 0, 1]}}]};
+      })};
+    });
+    L.push({LN: 'Labels', FR: segments.map(function (s) {
+      return {I: s.start, DU: Math.max(1, s.end - s.start + 1), N: cleanAnimName(s.name), E: []};
+    })});
+    var fps = (segments[0] && segments[0].fps) || project.framerate || 24;
+    files.push({path: prefix + 'Animation.json', data: JSON.stringify({
+      AN: {N: base, SN: base, TL: {L: L}},
+      SD: {S: []},
+      MD: {FRT: fps},
+    })});
+    callback({files: files, images: [], count: spriteList.length, limbs: layerList.length});
+  });
+}
