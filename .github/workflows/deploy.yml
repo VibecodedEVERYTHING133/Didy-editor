@@ -54,8 +54,8 @@ jobs:
       - name: Purple modern timeline accents
         run: python3 scripts/wire-purple-timeline.py
 
-      - name: Force new Didy welcome dialog once
-        run: python3 scripts/wire-welcome-key.py
+      - name: Didy branding (title + welcome key)
+        run: python3 scripts/wire-didy-branding.py
 
       - uses: actions/setup-node@v4
         with:
