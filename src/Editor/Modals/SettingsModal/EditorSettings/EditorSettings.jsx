@@ -33,6 +33,7 @@ const HIGH_CONTRAST_UI_KEY = 'didy-high-contrast-ui';
 const SHOW_GRID_KEY = 'didy-show-grid';
 const CONFIRM_DELETE_ASSET_KEY = 'didy-confirm-delete-asset';
 const LARGE_ASSET_PREVIEWS_KEY = 'didy-large-asset-previews';
+const TIMELINE_STYLE_KEY = 'didy-timeline-style';
 
 function loadBool(key, defaultValue) {
   try {
@@ -49,6 +50,16 @@ function saveBool(key, value) {
     localStorage.setItem(key, value ? 'true' : 'false');
   } catch (e) {}
 }
+function loadTimelineStyle() {
+  try {
+    var s = localStorage.getItem(TIMELINE_STYLE_KEY);
+    if (s === 'classic' || s === 'modern') return s;
+  } catch (e) {}
+  return 'modern';
+}
+function saveTimelineStyle(s) {
+  try { localStorage.setItem(TIMELINE_STYLE_KEY, s); } catch (e) {}
+}
 
 class EditorSettings extends Component {
   constructor () {
@@ -63,6 +74,7 @@ class EditorSettings extends Component {
       showGrid: loadBool(SHOW_GRID_KEY, false),
       confirmDeleteAsset: loadBool(CONFIRM_DELETE_ASSET_KEY, true),
       largeAssetPreviews: loadBool(LARGE_ASSET_PREVIEWS_KEY, false),
+      timelineStyle: loadTimelineStyle(),
     }
   }
 
@@ -71,15 +83,24 @@ class EditorSettings extends Component {
   }
 
   setThemeColor = (key, value) => {
-    let theme = Object.assign({}, this.state.theme, {[key]: value});
-    this.setState({theme});
-    applyTheme(theme);
+    var theme = Object.assign({}, this.state.theme, { [key]: value });
+    this.setState({ theme });
     saveTheme(theme);
+    applyTheme(theme);
   }
 
   resetTheme = () => {
     resetTheme();
-    this.setState({theme: Object.assign({}, DEFAULT_THEME)});
+    this.setState({ theme: Object.assign({}, DEFAULT_THEME) });
+  }
+
+  setTimelineStyle = (style) => {
+    saveTimelineStyle(style);
+    this.setState({ timelineStyle: style });
+    try {
+      if (window.project && window.project.guiElement) window.project.guiElement.draw();
+      if (this.props.projectDidChange) this.props.projectDidChange({ actionName: 'Change Timeline Style' });
+    } catch (e) {}
   }
 
   toggleBool = (stateKey, storageKey, after) => {
@@ -91,29 +112,33 @@ class EditorSettings extends Component {
   }
 
   renderThemeSettings = () => {
-    const rows = [
-      ['primary', 'Panels'],
-      ['secondary', 'Secondary panels'],
-      ['modal', 'Popups'],
-      ['text', 'Text'],
-      ['accent', 'Accent / buttons'],
-    ];
+    const style = this.state.timelineStyle || 'modern';
     return (
       <div className="editor-settings-group">
-        <div className="editor-settings-group-title">Interface Colors</div>
-        {rows.map(([key, label]) => (
-          <div className="editor-settings-row" key={key}>
-            <label htmlFor={'theme-color-' + key}>{label}</label>
-            <input type="color" id={'theme-color-' + key}
-              value={this.state.theme[key]}
-              onChange={(e) => this.setThemeColor(key, e.target.value)} />
-          </div>
-        ))}
-        <div className="editor-settings-row">
-          <button type="button" onClick={this.resetTheme}>Reset to default</button>
+        <div className="editor-settings-group-title">Theme</div>
+        <div className="editor-settings-row" style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+          <button type="button"
+            className={'didy-theme-btn' + (style === 'modern' ? ' selected' : '')}
+            onClick={() => this.setTimelineStyle('modern')}>
+            Modern
+          </button>
+          <button type="button"
+            className={'didy-theme-btn' + (style === 'classic' ? ' selected' : '')}
+            onClick={() => this.setTimelineStyle('classic')}>
+            Classic
+          </button>
+        </div>
+        <div className="editor-settings-hint">
+          Modern: purple UI + dark cells and purple keyframes. Classic: original Wick timeline.
         </div>
       </div>
     );
+  }
+
+  confirmResetTheme = () => {
+    if (window.confirm('Reset colors to the default purple theme? Your custom saved colors (if any) will be cleared.')) {
+      this.resetTheme();
+    }
   }
 
   render () {
@@ -148,25 +173,33 @@ class EditorSettings extends Component {
                   {...inputRestrictions} />
               </div>
             </div>
-            <div className="editor-settings-row">
-              <WickInput
-                className="editor-settings-checkbox"
-                type="checkbox"
-                id="editor-settings-outside-clip-border-checkbox"
-                label="Show Main Borders"
-                checked={this.props.getToolSetting('outsideClipShowBorder')}
-                onChange={(val) => {this.props.setToolSetting('outsideClipShowBorder', !this.props.getToolSetting('outsideClipShowBorder'))}} />
-            </div>
           </>
         );
         break;
-      case 'none':
+      case 'tint':
+        outsideClipStyleContent = (
+          <div className="editor-settings-row">
+            <span>Tint Color</span>
+            <WickInput
+              type="color"
+              id="editor-settings-outside-clip-tint-color"
+              disableAlpha={true}
+              placement={'bottom'}
+              color={this.props.getToolSetting('outsideClipTintColor').rgba}
+              onChange={(color) => {this.props.setToolSetting('outsideClipTintColor', new window.Wick.Color(color))}}
+              colorPickerType={this.props.colorPickerType}
+              changeColorPickerType={this.props.changeColorPickerType}
+              updateLastColors={this.props.updateLastColors}
+              lastColorsUsed={this.props.lastColorsUsed} />
+          </div>
+        );
+        break;
       default:
         outsideClipStyleContent = null;
     }
 
     return (
-      <div className="editor-settings-modal-body">
+      <div className="editor-settings">
         {this.renderThemeSettings()}
 
         <div className="editor-settings-group">
@@ -249,15 +282,13 @@ class EditorSettings extends Component {
               id="onion-skin-style"
               value={this.props.getToolSetting('onionSkinStyle')}
               options={optionsLabels}
-              onChange={(val) => {this.props.setToolSetting('onionSkinStyle', val.value)}}
-            />
+              onChange={(val) => {this.props.setToolSetting('onionSkinStyle', val.value)}} />
           </div>
           {
-            this.props.getToolSetting('onionSkinStyle') !== 'standard' &&
-            <div className="editor-settings-row">
-              <span>Outline Colors</span>
-              <div className="editor-settings-color-containers-row">
-                <div className="editor-settings-color-container">
+            this.props.getToolSetting('onionSkinStyle') === 'standard' &&
+            <div className="editor-settings-row onion-skin-colors">
+              <div className="onion-color-pair">
+                <div className="onion-color-label-row">
                   <img className="forward-backward-icon" alt="B:" src={iconBackwards}/>
                   <WickInput
                     type="color"
@@ -271,7 +302,9 @@ class EditorSettings extends Component {
                     updateLastColors={this.props.updateLastColors}
                     lastColorsUsed={this.props.lastColorsUsed} />
                 </div>
-                <div className="editor-settings-color-container">
+              </div>
+              <div className="onion-color-pair">
+                <div className="onion-color-label-row">
                   <img className="forward-backward-icon" alt="F:" src={iconForwards}/>
                   <WickInput
                     type="color"
@@ -305,6 +338,18 @@ class EditorSettings extends Component {
             />
           </div>
           {outsideClipStyleContent}
+        </div>
+
+        <div className="editor-settings-group editor-settings-danger-zone">
+          <div className="editor-settings-group-title">Reset</div>
+          <div className="editor-settings-hint">
+            Restores the default purple interface colors. Does not delete your project.
+          </div>
+          <div className="editor-settings-row">
+            <button type="button" className="didy-reset-btn" onClick={this.confirmResetTheme}>
+              Reset interface to default…
+            </button>
+          </div>
         </div>
       </div>
     )
