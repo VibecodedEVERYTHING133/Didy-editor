@@ -23,9 +23,9 @@ import Modal from 'react-modal';
 import ActionButton from 'Editor/Util/ActionButton/ActionButton';
 
 import './_welcomemessage.scss';
+import didyWelcomeArt from 'resources/splash-screens/didyWelcomeArt';
 
 import nightImageShort from 'resources/interface-images/blue_night_short.svg';
-import coolField from 'resources/splash-screens/cool_field3.png'
 
 var classNames = require('classnames');
 
@@ -36,7 +36,7 @@ class WelcomeModal extends Component {
       { title: 'FNF atlas export', detail: 'Sparrow, Multi-Sparrow, Packer, and Adobe Animate Texture Atlas (FlxAnimate), plus a Psych Engine character JSON.' },
       { title: 'Clips from SVG and video', detail: 'SVG groups become their own layers. Video keeps its audio in sync.' },
       { title: 'Property keyframes', detail: 'Position, Rotation, Scale, and Opacity can be keyed on their own tracks.' },
-      { title: 'Modern timeline', detail: 'Purple modern look, or switch back to Classic in Settings → Editor.' },
+      { title: 'Modern timeline', detail: 'Purple modern look, or switch back to Classic in Settings \u2192 Editor.' },
       { title: 'Easing curves', detail: 'Preview how a tween moves, including a custom curve.' },
       { title: 'Clip file export', detail: 'Save a selected clip out as its own file.' },
     ];
@@ -63,11 +63,11 @@ class WelcomeModal extends Component {
         {...modalProps}
         className="modal-body welcome-modal-mobile-body">
           <div className="welcome-modal-mobile-image-container">
-            <img className="welcome-modal-mobile-image" alt="" src={nightImageShort}/>
+            <img className="welcome-modal-mobile-image" alt="" src={didyWelcomeArt}/>
           </div>
           <div className="welcome-modal-mobile-content">
             <div className="welcome-modal-title small-modal">Didy Editor</div>
-            <div className="welcome-modal-version small-modal">Wick Editor fork · {this.props.editorVersion}</div>
+            <div className="welcome-modal-version small-modal">Wick Editor fork \u00b7 {this.props.editorVersion}</div>
             {this.renderUpdates('small-modal')}
           </div>
           <div id="welcome-modal-mobile-accept">
@@ -90,11 +90,11 @@ class WelcomeModal extends Component {
 
         <div id="welcome-modal-interior-content">
           <div id="welcome-image-container" className="welcome-modal-main-container">
-            <img id="welcome-image" alt="" src={coolField} />
+            <img id="welcome-image" alt="" src={didyWelcomeArt} />
           </div>
           <div id="welcome-message-container" className="modal-main-container">
             <div id="welcome-modal-title" className="welcome-modal-item">Didy Editor</div>
-            <div id="welcome-modal-version" className="welcome-modal-item">A Wick Editor fork · {this.props.editorVersion}</div>
+            <div id="welcome-modal-version" className="welcome-modal-item">A Wick Editor fork \u00b7 {this.props.editorVersion}</div>
             <div id="welcome-modal-subtitle" className="welcome-modal-item">What this fork adds</div>
             <div id="welcome-modal-message" className="welcome-modal-item">
               {this.renderUpdates()}
