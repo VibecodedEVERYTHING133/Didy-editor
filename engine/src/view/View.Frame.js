@@ -74,6 +74,8 @@ Wick.View.Frame = class extends Wick.View {
         try {
             if (!this.model || !this.model.project) return;
             if (this.model.project.playing) return;
+            // Never draw the editor-only motion line into exported frames.
+            if (this.model.project.publishedMode) return;
             if (!this.model.parentClip || !this.model.parentClip.isFocus) return;
 
             var tweens = (this.model.tweens || []).slice().sort(function (a, b) {
