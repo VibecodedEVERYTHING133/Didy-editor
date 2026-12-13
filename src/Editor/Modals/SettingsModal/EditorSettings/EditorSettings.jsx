@@ -150,7 +150,7 @@ class EditorSettings extends Component {
 
     let outsideClipStyleContent;
     switch (this.props.getToolSetting('outsideClipStyle')) {
-      case 'standard':
+      case 'standard': {
         const inputRestrictions = this.props.getToolSettingRestrictions('outsideClipStandardOpacity');
         outsideClipStyleContent = (
           <>
@@ -176,6 +176,7 @@ class EditorSettings extends Component {
           </>
         );
         break;
+      }
       case 'tint':
         outsideClipStyleContent = (
           <div className="editor-settings-row">
@@ -199,7 +200,7 @@ class EditorSettings extends Component {
     }
 
     return (
-      <div className="editor-settings">
+      <div className="editor-settings-modal-body">
         {this.renderThemeSettings()}
 
         <div className="editor-settings-group">
@@ -286,9 +287,9 @@ class EditorSettings extends Component {
           </div>
           {
             this.props.getToolSetting('onionSkinStyle') === 'standard' &&
-            <div className="editor-settings-row onion-skin-colors">
-              <div className="onion-color-pair">
-                <div className="onion-color-label-row">
+            <div className="editor-settings-row">
+              <div className="editor-settings-color-containers-row">
+                <div className="editor-settings-color-container">
                   <img className="forward-backward-icon" alt="B:" src={iconBackwards}/>
                   <WickInput
                     type="color"
@@ -302,9 +303,7 @@ class EditorSettings extends Component {
                     updateLastColors={this.props.updateLastColors}
                     lastColorsUsed={this.props.lastColorsUsed} />
                 </div>
-              </div>
-              <div className="onion-color-pair">
-                <div className="onion-color-label-row">
+                <div className="editor-settings-color-container">
                   <img className="forward-backward-icon" alt="F:" src={iconForwards}/>
                   <WickInput
                     type="color"
