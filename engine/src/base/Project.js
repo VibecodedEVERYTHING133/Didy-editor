@@ -24,8 +24,8 @@ Wick.Project = class extends Wick.Base {
     /**
      * Create a project.
      * @param {string} name - Project name. Default "My Project".
-     * @param {number} width - Project width in pixels. Default 720.
-     * @param {number} height - Project height in pixels. Default 480.
+     * @param {number} width - Project width in pixels. Default 1920.
+     * @param {number} height - Project height in pixels. Default 1080.
      * @param {number} framerate - Project framerate in frames-per-second. Default 12.
      * @param {Color} backgroundColor - Project background color in hex. Default #ffffff.
      */
@@ -34,8 +34,8 @@ Wick.Project = class extends Wick.Base {
         super(args);
 
         this._name = args.name || 'My Project';
-        this._width = args.width || 720;
-        this._height = args.height || 480;
+        this._width = args.width || 1920;
+        this._height = args.height || 1080;
         this._framerate = args.framerate || 12;
         this._backgroundColor = args.backgroundColor || new Wick.Color('#ffffff');
         this._hitTestOptions = this.getDefaultHitTestOptions();

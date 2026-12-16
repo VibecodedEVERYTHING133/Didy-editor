@@ -41,25 +41,52 @@ Wick.GUIElement.Frame = class extends Wick.GUIElement {
 
         var edge = this._mouseOverFrameEdge();
 
-        if(this.model.contentful || this.model.tweens.length > 0 || this.model.sound) {
-            ctx.fillStyle = Wick.GUIElement.FRAME_CONTENTFUL_FILL_COLOR;
+        var modern = (typeof Wick.GUIElement.getTimelineStyle === 'function' && Wick.GUIElement.getTimelineStyle() === 'modern');
+        if (modern) {
+            if(this.model.contentful || this.model.tweens.length > 0 || this.model.sound) {
+                ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_FILL || '#2b2b30';
+            } else {
+                ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_EMPTY_FILL || 'rgba(40,40,46,0.9)';
+            }
+            ctx.beginPath();
+            ctx.roundRect(1, 1, widthPx - 2, heightPx - 2, 7);
+            ctx.fill();
+            ctx.fillStyle = Wick.GUIElement.MODERN_FRAME_SELECTED || '#f0a030';
+            ctx.fillRect(1, 1, 4, heightPx - 2);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_BORDER || 'rgba(255,255,255,0.18)';
+            ctx.beginPath();
+            ctx.roundRect(1, 1, widthPx - 2, heightPx - 2, 7);
+            ctx.stroke();
+            if(!edge && (this.mouseState === 'over' || this.mouseState === 'down')) {
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_SELECTED || '#f0a030';
+                ctx.stroke();
+            }
+            if (this.model.isSelected) {
+                ctx.strokeStyle = Wick.GUIElement.MODERN_FRAME_SELECTED || '#f0a030';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
         } else {
-            ctx.fillStyle = Wick.GUIElement.FRAME_UNCONTENTFUL_FILL_COLOR;
-        }
-        ctx.beginPath();
-        ctx.roundRect(0, 0, widthPx, heightPx, Wick.GUIElement.FRAME_BORDER_RADIUS);
-        ctx.fill();
-        if(!edge && this.mouseState === 'over' || this.mouseState === 'down') {
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = Wick.GUIElement.FRAME_HOVERED_OVER;
-            ctx.stroke();
-        }
-
-        // Add selection highlight if necessary
-        if (this.model.isSelected) {
-            ctx.strokeStyle = Wick.GUIElement.SELECTED_ITEM_BORDER_COLOR;
-            ctx.lineWidth = Wick.GUIElement.FRAME_HIGHLIGHT_STROKEWIDTH;
-            ctx.stroke();
+            if(this.model.contentful || this.model.tweens.length > 0 || this.model.sound) {
+                ctx.fillStyle = Wick.GUIElement.FRAME_CONTENTFUL_FILL_COLOR;
+            } else {
+                ctx.fillStyle = Wick.GUIElement.FRAME_UNCONTENTFUL_FILL_COLOR;
+            }
+            ctx.beginPath();
+            ctx.roundRect(0, 0, widthPx, heightPx, Wick.GUIElement.FRAME_BORDER_RADIUS);
+            ctx.fill();
+            if(!edge && this.mouseState === 'over' || this.mouseState === 'down') {
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = Wick.GUIElement.FRAME_HOVERED_OVER;
+                ctx.stroke();
+            }
+            if (this.model.isSelected) {
+                ctx.strokeStyle = Wick.GUIElement.SELECTED_ITEM_BORDER_COLOR;
+                ctx.lineWidth = Wick.GUIElement.FRAME_HIGHLIGHT_STROKEWIDTH;
+                ctx.stroke();
+            }
         }
 
         // Frame body edge
@@ -162,6 +189,31 @@ Wick.GUIElement.Frame = class extends Wick.GUIElement {
                     tween.guiElement.draw();
                 ctx.restore();
             });
+        // Property-track keyframe marks (modern + active layer)
+        if (typeof Wick.GUIElement.getTimelineStyle === 'function'
+            && Wick.GUIElement.getTimelineStyle() === 'modern'
+            && this.model.parentLayer && this.model.parentLayer.isActive
+            && Wick.GUIElement.PROP_TRACKS
+            && this.model.tweens && this.model.tweens.length) {
+            var rowH = Wick.GUIElement.PROP_ROW_HEIGHT || 16;
+            var baseH = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT;
+            var tracks = Wick.GUIElement.PROP_TRACKS;
+            this.model.tweens.forEach(function (tween) {
+                var tx = (tween.playheadPosition - 1) * this.gridCellWidth + this.gridCellWidth / 2;
+                tracks.forEach(function (name, ti) {
+                    if (Wick.Tween.groupKeysProperty && !Wick.Tween.groupKeysProperty(tween, name)) return;
+                    var ty = baseH + ti * rowH + rowH / 2;
+                    ctx.save();
+                    ctx.translate(tx, ty);
+                    ctx.rotate(Math.PI / 4);
+                    ctx.fillStyle = Wick.GUIElement.MODERN_TWEEN_FILL || '#e89a2a';
+                    var s = 4;
+                    ctx.fillRect(-s, -s, s * 2, s * 2);
+                    ctx.restore();
+                });
+            }.bind(this));
+        }
+
         }
 
         ctx.globalAlpha = 1.0;
@@ -173,6 +225,32 @@ Wick.GUIElement.Frame = class extends Wick.GUIElement {
     }
 
     onMouseDown (e) {
+        try {
+            if (typeof Wick.GUIElement.getTimelineStyle === 'function'
+                && Wick.GUIElement.getTimelineStyle() === 'modern'
+                && this.model.parentLayer && this.model.parentLayer.isActive
+                && Wick.GUIElement.PROP_TRACKS
+                && this.model.setPropertyKeyframe) {
+                var rowH = Wick.GUIElement.PROP_ROW_HEIGHT || 16;
+                var baseH = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT;
+                var localY = this.localMouse.y;
+                if (localY >= baseH) {
+                    var ti = Math.floor((localY - baseH) / rowH);
+                    var tracks = Wick.GUIElement.PROP_TRACKS;
+                    if (ti >= 0 && ti < tracks.length) {
+                        var col = Math.floor(this.localMouse.x / this.gridCellWidth);
+                        var rel = col + 1;
+                        if (rel < 1) rel = 1;
+                        if (rel > this.model.length) rel = this.model.length;
+                        this.model.setPropertyKeyframe(tracks[ti], rel);
+                        if (this.model.applyTweenTransforms) this.model.applyTweenTransforms();
+                        this.projectWasModified();
+                        return;
+                    }
+                }
+            }
+        } catch (err) { console.warn(err); }
+
         this._clickedEdge = this._mouseOverFrameEdge();
 
         var playheadPosition = this.model.start + Math.floor(this.localMouse.x / this.gridCellWidth);
@@ -214,13 +292,22 @@ Wick.GUIElement.Frame = class extends Wick.GUIElement {
     }
 
     get bounds () {
-        // Notice the slight addition of 1px on the left and right sides
-        // This prevents issues where you can create frames in between other frames.
+        var h = this.gridCellHeight + 1;
+        try {
+            if (typeof Wick.GUIElement.getTimelineStyle === 'function'
+                && Wick.GUIElement.getTimelineStyle() === 'modern'
+                && this.model.parentLayer && this.model.parentLayer.isActive
+                && Wick.GUIElement.PROP_TRACKS) {
+                h = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT
+                    + Wick.GUIElement.PROP_TRACKS.length * (Wick.GUIElement.PROP_ROW_HEIGHT || 16)
+                    + 1;
+            }
+        } catch (e) {}
         return {
             x: -1,
             y: 0,
             width: this.model.length * this.gridCellWidth + 1,
-            height: this.gridCellHeight + 1,
+            height: h,
         };
     }
 

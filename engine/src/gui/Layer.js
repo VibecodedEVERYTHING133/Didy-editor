@@ -73,12 +73,13 @@ Wick.GUIElement.Layer = class extends Wick.GUIElement {
         var height = this.gridCellHeight - Wick.GUIElement.LAYER_LABEL_MARGIN_TOP_BOTTOM*2;
 
         // Body
+        var modern = (typeof Wick.GUIElement.getTimelineStyle === 'function' && Wick.GUIElement.getTimelineStyle() === 'modern');
         if (this.model.hidden) {
             ctx.fillStyle = Wick.GUIElement.LAYER_LABEL_HIDDEN_FILL_COLOR;
         } else if (this.model.isActive) {
-            ctx.fillStyle = Wick.GUIElement.LAYER_LABEL_ACTIVE_FILL_COLOR;
+            ctx.fillStyle = modern ? Wick.GUIElement.getLayerColor(this.model.index, true) : Wick.GUIElement.LAYER_LABEL_ACTIVE_FILL_COLOR;
         } else {
-            ctx.fillStyle = Wick.GUIElement.LAYER_LABEL_INACTIVE_FILL_COLOR;
+            ctx.fillStyle = modern ? Wick.GUIElement.getLayerColor(this.model.index, false) : Wick.GUIElement.LAYER_LABEL_INACTIVE_FILL_COLOR;
         }
 
         if(this.model.isSelected) {
@@ -107,9 +108,9 @@ Wick.GUIElement.Layer = class extends Wick.GUIElement {
         ctx.rect(0, 0, maxWidth, this.gridCellHeight);
         ctx.clip();
         ctx.font = "16px " + Wick.GUIElement.LAYER_LABEL_FONT_FAMILY;
-        ctx.fillStyle = this.model.isActive
+        ctx.fillStyle = modern ? '#ffffff' : (this.model.isActive
           ? Wick.GUIElement.LAYER_LABEL_ACTIVE_FONT_COLOR
-          : Wick.GUIElement.LAYER_LABEL_INACTIVE_FONT_COLOR;
+          : Wick.GUIElement.LAYER_LABEL_INACTIVE_FONT_COLOR);
         ctx.fillText(this.model.name, 57, this.gridCellHeight / 2 + 6);
         ctx.restore();
 
@@ -123,6 +124,29 @@ Wick.GUIElement.Layer = class extends Wick.GUIElement {
         ctx.translate(40, this.gridCellHeight / 2);
             this.lockButton.draw(this.model.locked ? 'lock_closed' : 'lock_open', this.model.locked);
         ctx.restore();
+
+
+        // Property tracks (modern, active layer only)
+        if (typeof Wick.GUIElement.getTimelineStyle === 'function'
+            && Wick.GUIElement.getTimelineStyle() === 'modern'
+            && this.model.isActive
+            && Wick.GUIElement.PROP_TRACKS) {
+            var baseH = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT;
+            var rowH = Wick.GUIElement.PROP_ROW_HEIGHT || 16;
+            var tracks = Wick.GUIElement.PROP_TRACKS;
+            var labelW = Wick.GUIElement.LAYERS_CONTAINER_WIDTH - Wick.GUIElement.LAYER_LABEL_MARGIN_SIDES * 2;
+            tracks.forEach(function (name, ti) {
+                var py = baseH + ti * rowH;
+                ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                ctx.beginPath();
+                ctx.rect(Wick.GUIElement.LAYER_LABEL_MARGIN_SIDES, py + 1, labelW, rowH - 2);
+                ctx.fill();
+                ctx.fillStyle = Wick.GUIElement.MODERN_LAYER_FONT || '#f5f0e6';
+                ctx.font = '11px Nunito Sans, sans-serif';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(name, Wick.GUIElement.LAYER_LABEL_MARGIN_SIDES + 8, py + rowH / 2);
+            });
+        }
 
         // Reordering ghost
         if(this.mouseState === 'down') {
@@ -138,11 +162,15 @@ Wick.GUIElement.Layer = class extends Wick.GUIElement {
     }
 
     get bounds () {
+        var h = this.gridCellHeight;
+        if (typeof Wick.GUIElement.getLayerHeight === 'function') {
+            h = Wick.GUIElement.getLayerHeight(this.model);
+        }
         return {
             x: 0,
             y: 0,
             width: Wick.GUIElement.LAYERS_CONTAINER_WIDTH,
-            height: this.gridCellHeight,
+            height: h,
         }
     }
 

@@ -73,6 +73,8 @@ class Timeline extends Component {
       Icons.loadIcon('normal_frames', iconNormalFrames);
       Icons.loadIcon('large_frames', iconLargeFrames);
       Icons.loadIcon('frame_size_menu', iconFrameSizeMenu);
+      Icons.loadIcon('prop_rows', 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16" viewBox="0 0 32 16"><g fill="#cfcfcf"><rect x="6" y="3" width="20" height="2.2" rx="1"/><rect x="6" y="7" width="20" height="2.2" rx="1"/><rect x="6" y="11" width="20" height="2.2" rx="1"/></g></svg>'));
       Icons.loadIcon('gap_fill_menu_blank_frames', iconGapFillMenuBlankFrames);
       Icons.loadIcon('gap_fill_menu_extend_frames', iconGapFillMenuExtendFrames);
       Icons.loadIcon('gap_fill_empty_frames', iconGapFillBlankFrames);

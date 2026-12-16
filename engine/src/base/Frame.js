@@ -538,24 +538,115 @@ Wick.Frame = class extends Wick.Tickable {
         if (!this.parentTimeline) return null;
 
         var playheadPosition = this.getRelativePlayheadPosition();
+        var all = (this.tweens || []).slice().sort(function (a, b) {
+            return a.playheadPosition - b.playheadPosition;
+        });
+        if (!all.length) return null;
 
-        var tween = this.getTweenAtPosition(playheadPosition);
-        if (tween) {
-            return tween;
+        var propNames = ['x', 'y', 'scaleX', 'scaleY', 'rotation', 'shear', 'opacity'];
+        var result = new Wick.Tween({ playheadPosition: playheadPosition });
+        var any = false;
+        if (all[0] && all[0].transformation) {
+            result.transformation = all[0].transformation.copy();
+        }
+        var keyedOut = {
+            x: false, y: false, scaleX: false, scaleY: false,
+            rotation: false, shear: false, opacity: false
+        };
+
+        propNames.forEach(function (propName) {
+            var channel = all.filter(function (tw) {
+                return !tw.keysProperty || tw.keysProperty(propName);
+            });
+            if (!channel.length) return;
+            any = true;
+            keyedOut[propName] = true;
+
+            var behind = null;
+            var front = null;
+            var exact = null;
+            for (var i = 0; i < channel.length; i++) {
+                var tw = channel[i];
+                if (tw.playheadPosition === playheadPosition) exact = tw;
+                if (tw.playheadPosition < playheadPosition) behind = tw;
+                if (tw.playheadPosition > playheadPosition && !front) front = tw;
+            }
+            if (exact) {
+                result.transformation[propName] = exact.transformation[propName];
+                return;
+            }
+            if (behind && front) {
+                var tnorm = (playheadPosition - behind.playheadPosition) / (front.playheadPosition - behind.playheadPosition);
+                var ease = behind._getTweenFunction ? behind._getTweenFunction() : function (x) { return x; };
+                var tt = ease(tnorm);
+                var valA = behind.transformation[propName];
+                var valB = front.transformation[propName];
+                if (propName === 'rotation') valB += (behind.fullRotations || 0) * 360;
+                result.transformation[propName] = valA + (valB - valA) * tt;
+            } else if (behind) {
+                result.transformation[propName] = behind.transformation[propName];
+            } else if (front) {
+                result.transformation[propName] = front.transformation[propName];
+            }
+        });
+
+        if (!any) {
+            var tween = this.getTweenAtPosition(playheadPosition);
+            if (tween) return tween;
+            var seekBackwardsTween = this.seekTweenBehind(playheadPosition);
+            var seekForwardsTween = this.seekTweenInFront(playheadPosition);
+            if (seekBackwardsTween && seekForwardsTween) {
+                return Wick.Tween.interpolate(seekBackwardsTween, seekForwardsTween, playheadPosition);
+            }
+            return seekForwardsTween || seekBackwardsTween || null;
         }
 
-        var seekBackwardsTween = this.seekTweenBehind(playheadPosition);
-        var seekForwardsTween = this.seekTweenInFront(playheadPosition);
+        result.keyedProps = keyedOut;
+        return result;
+    }
 
-        if (seekBackwardsTween && seekForwardsTween) {
-           return Wick.Tween.interpolate(seekBackwardsTween, seekForwardsTween, playheadPosition);
-        } else if (seekForwardsTween) {
-            return seekForwardsTween;
-        } else if (seekBackwardsTween) {
-            return seekBackwardsTween;
+    setPropertyKeyframe (groupName, playheadPosition) {
+        var groups = Wick.Tween.PROP_GROUPS ? Wick.Tween.PROP_GROUPS() : {
+            Position: ['x', 'y'], Rotation: ['rotation'],
+            Scale: ['scaleX', 'scaleY'], Opacity: ['opacity']
+        };
+        var props = groups[groupName];
+        if (!props) return null;
+
+        playheadPosition = Math.max(1, Math.min(this.length || 1, playheadPosition | 0));
+
+        var existing = this.getTweenAtPosition(playheadPosition);
+        var baseT = new Wick.Transformation();
+        if (this.clips && this.clips[0] && this.clips[0].transformation) {
+            baseT = this.clips[0].transformation.copy();
         } else {
-            return null;
+            var active = this.getActiveTween();
+            if (active && active.transformation) baseT = active.transformation.copy();
         }
+
+        if (existing) {
+            var k = Object.assign({
+                x: false, y: false, scaleX: false, scaleY: false,
+                rotation: false, shear: false, opacity: false
+            }, existing.keyedProps || {});
+            props.forEach(function (p) { k[p] = true; });
+            existing.keyedProps = k;
+            props.forEach(function (p) { existing.transformation[p] = baseT[p]; });
+            return existing;
+        }
+
+        var keyed = {
+            x: false, y: false, scaleX: false, scaleY: false,
+            rotation: false, shear: false, opacity: false
+        };
+        props.forEach(function (p) { keyed[p] = true; });
+        var tween = new Wick.Tween({
+            playheadPosition: playheadPosition,
+            transformation: baseT,
+            keyedProps: keyed,
+        });
+        this.addTween(tween);
+        return tween;
     }
 
     /**

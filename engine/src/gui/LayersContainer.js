@@ -34,16 +34,27 @@ Wick.GUIElement.LayersContainer = class extends Wick.GUIElement {
         ctx.fill();
 
         // Draw layers
-        this.model.layers.forEach(layer => {
+        var layers = this.model.layers;
+        layers.forEach((layer, li) => {
             ctx.save();
-            ctx.translate(0, layer.index * this.gridCellHeight);
+            var y = (typeof Wick.GUIElement.getLayerY === 'function')
+                ? Wick.GUIElement.getLayerY(layers, layer.index != null ? layer.index : li)
+                : (layer.index * this.gridCellHeight);
+            ctx.translate(0, y);
                 layer.guiElement.draw();
             ctx.restore();
         });
 
         // New layer creation label
         ctx.save();
-        ctx.translate(0, this.model.layers.length * this.gridCellHeight);
+        var createY = (typeof Wick.GUIElement.getLayerY === 'function')
+            ? Wick.GUIElement.getLayerY(layers, layers.length)
+            : (layers.length * this.gridCellHeight);
+        if (typeof Wick.GUIElement.getLayerHeight === 'function') {
+            createY = 0;
+            layers.forEach(L => { createY += Wick.GUIElement.getLayerHeight(L); });
+        }
+        ctx.translate(0, createY);
             this.layerCreateLabel.draw();
         ctx.restore();
     }

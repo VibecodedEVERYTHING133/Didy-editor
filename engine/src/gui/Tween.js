@@ -37,34 +37,44 @@ Wick.GUIElement.Tween = class extends Wick.GUIElement {
             r *= 1.25;
         }
 
-        // Tween diamond
-        ctx.save();
-        ctx.rotate(Math.PI / 4);
-            if(this.mouseState === 'over') {
-                ctx.fillStyle = Wick.GUIElement.TWEEN_HOVER_COLOR_1;
-            } else {
-                ctx.fillStyle = Wick.GUIElement.TWEEN_FILL_COLOR_1;
-            }
+        var modern = (typeof Wick.GUIElement.getTimelineStyle === 'function' && Wick.GUIElement.getTimelineStyle() === 'modern');
+        if (modern) {
+            ctx.save();
+            ctx.rotate(Math.PI / 4);
+            ctx.fillStyle = (this.mouseState === 'over')
+                ? (Wick.GUIElement.MODERN_TWEEN_HOVER || '#ffc45a')
+                : (Wick.GUIElement.MODERN_TWEEN_FILL || '#f0a030');
             ctx.beginPath();
-            ctx.roundRect(-r, -r, r*2, r*2, 3);
+            ctx.roundRect(-r, -r, r*2, r*2, 2);
             ctx.fill();
-        ctx.restore();
-
-        // Tween diamond right half
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, -30, 30, 60);
-        ctx.clip();
-        ctx.rotate(Math.PI / 4);
-            if(this.mouseState === 'over') {
-                ctx.fillStyle = Wick.GUIElement.TWEEN_HOVER_COLOR_2;
-            } else {
-                ctx.fillStyle = Wick.GUIElement.TWEEN_FILL_COLOR_2;
-            }
+            ctx.restore();
+        } else {
+            ctx.save();
+            ctx.rotate(Math.PI / 4);
+                if(this.mouseState === 'over') {
+                    ctx.fillStyle = Wick.GUIElement.TWEEN_HOVER_COLOR_1;
+                } else {
+                    ctx.fillStyle = Wick.GUIElement.TWEEN_FILL_COLOR_1;
+                }
+                ctx.beginPath();
+                ctx.roundRect(-r, -r, r*2, r*2, 3);
+                ctx.fill();
+            ctx.restore();
+            ctx.save();
             ctx.beginPath();
-            ctx.roundRect(-r, -r, r*2, r*2, 3);
-            ctx.fill();
-        ctx.restore();
+            ctx.rect(0, -30, 30, 60);
+            ctx.clip();
+            ctx.rotate(Math.PI / 4);
+                if(this.mouseState === 'over') {
+                    ctx.fillStyle = Wick.GUIElement.TWEEN_HOVER_COLOR_2;
+                } else {
+                    ctx.fillStyle = Wick.GUIElement.TWEEN_FILL_COLOR_2;
+                }
+                ctx.beginPath();
+                ctx.roundRect(-r, -r, r*2, r*2, 3);
+                ctx.fill();
+            ctx.restore();
+        }
 
         // Selection border
         if (this.model.isSelected) {

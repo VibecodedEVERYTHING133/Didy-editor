@@ -38,6 +38,7 @@ import InspectorCheckbox from './InspectorRow/InspectorRowTypes/InspectorCheckbo
 import InspectorEffects from './InspectorEffects/InspectorEffects';
 import { getLipSyncMode, pickPoseAtPlayhead } from 'Editor/Util/poseKey';
 import InspectorFramePicker from './InspectorFramePicker/InspectorFramePicker';
+import EasingCurvePicker from './EasingCurvePicker/EasingCurvePicker';
 
 class Inspector extends Component {
   constructor (props) {
@@ -674,20 +675,35 @@ class Inspector extends Component {
   }
 
   renderTweenEasingType = () => {
-    let options = window.Wick.Tween.VALID_EASING_TYPES;
-    let optionLabels = [];
-    options.forEach((option) => {
-      optionLabels.push({label: option, value: option});
-    })
+    let easingBezier = null;
+    try {
+      const sel = this.props.project.selection.getSelectedObject();
+      if (sel && sel.easingBezier) easingBezier = sel.easingBezier;
+    } catch (e) { /* ignore */ }
+
     return (
-      <div className="inspector-item">
-        <InspectorSelector
-          tooltip="Easing Type"
-          type="select"
-          options={optionLabels}
-          value={this.getSelectionAttribute('easingType')}
-          isSearchable={true}
-          onChange={(val) => {this.setSelectionAttribute('easingType', val.value)}} />
+      <div className="inspector-item easing-curve-item">
+        <EasingCurvePicker
+          easingType={this.getSelectionAttribute('easingType')}
+          easingBezier={easingBezier}
+          onChange={({ easingType, easingBezier }) => {
+            this.setSelectionAttribute('easingType', easingType);
+            try {
+              const sel = this.props.project.selection;
+              const objs = sel.getSelectedObjects ? sel.getSelectedObjects() : [sel.getSelectedObject()];
+              (objs || []).forEach((obj) => {
+                if (obj && obj.classname === 'Tween' && easingBezier) {
+                  obj.easingBezier = easingBezier;
+                }
+              });
+              if (this.props.projectDidChange) {
+                this.props.projectDidChange({ actionName: 'Set Tween Easing Curve' });
+              }
+            } catch (err) {
+              console.warn(err);
+            }
+          }}
+        />
       </div>
     );
   }

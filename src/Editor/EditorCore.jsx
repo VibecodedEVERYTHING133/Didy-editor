@@ -834,11 +834,34 @@ class EditorCore extends Component {
       });
     } else if (obj instanceof window.Wick.ClipAsset) {
       this.project.createClipInstanceFromAsset(window.Wick.ObjectCache.getObjectByUUID(uuid), dropPoint.x, dropPoint.y, clip => {
+        try {
+          var soundUUID = obj.linkedSoundUUID || (this._videoSoundByClipAsset && this._videoSoundByClipAsset[obj.uuid]);
+          var frameCount = obj.videoFrameCount || (this._videoFramesByClipAsset && this._videoFramesByClipAsset[obj.uuid]);
+          if (soundUUID && clip) {
+            var soundAsset = window.Wick.ObjectCache.getObjectByUUID(soundUUID);
+            this._syncVideoClipAudio(clip, soundAsset, frameCount);
+          }
+        } catch (eSound) { console.warn(eSound); }
         this.projectDidChange({ actionName: "Create Clip Instance From Asset"});
       });
     } else if (obj instanceof window.Wick.SVGAsset) {
       if (skipGrouping) {
         this.project.createSVGInstanceFromAsset(obj, dropPoint.x, dropPoint.y, svg => {
+          if (svg && !(svg instanceof window.Wick.Clip)) {
+            try {
+              this.project.selection.clear();
+              this.project.selection.select(svg);
+              var nm = (obj.filename || 'SVG').replace(/\.[^.]+$/, '') || 'SVG';
+              this.project.createClipFromSelection({ identifier: nm, type: 'Clip' });
+              svg = this.project.selection.getSelectedObject && this.project.selection.getSelectedObject();
+            } catch (eWrap) {}
+          } else if (svg && obj.filename) {
+            try {
+              var base = obj.filename.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_$]/g, '_') || 'SVG';
+              if (svg.identifier !== undefined) svg.identifier = base;
+            } catch (eId) {}
+          }
+          if (svg instanceof window.Wick.Clip) this._splitClipContentsToLayers(svg);
           this.projectDidChange({ actionName: "Create SVG Instance From Asset"});
         });
       } else {
@@ -856,6 +879,83 @@ class EditorCore extends Component {
   /**
    * Closes the "Group SVG parts" screen.
    */
+
+  /**
+   * Put each clip/path onto its own named layer.
+   * Wick renders layers in REVERSE array order: layers[0] is ON TOP (front).
+   * So the front-most part (including ungrouped paths) is added first.
+   */
+  _splitClipContentsToLayers = (clip) => {
+    try {
+      if (!clip || !clip.timeline) return;
+      var layer = clip.activeLayer;
+      if (!layer) return;
+      var frame = (layer.frames && layer.frames[0]) || null;
+      if (!frame) return;
+      var items = (frame.drawable ? frame.drawable.slice() : (frame.clips || []).concat(frame.paths || []));
+      if (items.length <= 1) {
+        if (layer && !layer.name) layer.name = items[0] && (items[0].identifier || items[0].name) || 'Layer 1';
+        return;
+      }
+      // Wick: layers[0] draws on TOP. Add front-most (incl. ungrouped) first.
+      var frontFirst = items.slice().reverse();
+      frontFirst.forEach((item, i) => {
+        var name = item.identifier || item.name || ('Part_' + (frontFirst.length - i));
+        var L = new window.Wick.Layer({ name: name });
+        var F = new window.Wick.Frame({ start: 1 });
+        if (item.classname === 'Clip' || item instanceof window.Wick.Clip || item.classname === 'Button') {
+          frame.removeClip(item);
+          F.addClip(item);
+        } else {
+          frame.removePath(item);
+          F.addPath(item);
+        }
+        L.addFrame(F);
+        clip.timeline.addLayer(L);
+      });
+      var stillClips = (frame.clips || []).length;
+      var stillPaths = (frame.paths || []).length;
+      if (stillClips === 0 && stillPaths === 0 && clip.timeline.layers.length > 1) {
+        clip.timeline.removeLayer(layer);
+      }
+    } catch (e) {
+      console.warn('_splitClipContentsToLayers', e);
+    }
+  }
+
+  /**
+   * Ensure a video clip has a Video layer (frames) and an Audio layer (sound)
+   * spanning the full length so picture and sound stay in sync.
+   */
+  _syncVideoClipAudio = (clip, soundAsset, frameCount) => {
+    try {
+      if (!clip || !clip.timeline) return;
+      var len = frameCount || clip.timeline.length || 1;
+      if (clip.activeLayer && !clip.activeLayer.name) {
+        clip.activeLayer.name = 'Video';
+      } else if (clip.activeLayer) {
+        clip.activeLayer.name = 'Video';
+      }
+      (clip.timeline.layers || []).slice().forEach(function (L) {
+        if (L.name === 'Audio' && clip.timeline.layers.length > 1) {
+          clip.timeline.removeLayer(L);
+        }
+      });
+      if (soundAsset) {
+        var audioLayer = new window.Wick.Layer({ name: 'Audio' });
+        var audioFrame = new window.Wick.Frame({ start: 1 });
+        audioFrame.length = Math.max(1, len);
+        audioFrame.sound = soundAsset;
+        if (audioFrame.soundStart !== undefined) audioFrame.soundStart = 0;
+        if (audioFrame.soundLoop !== undefined) audioFrame.soundLoop = false;
+        audioLayer.addFrame(audioFrame);
+        clip.timeline.addLayer(audioLayer);
+      }
+    } catch (e) {
+      console.warn('_syncVideoClipAudio', e);
+    }
+  }
+
   closeSVGGrouping = () => {
     this.setState({ svgGrouping: null });
   }
@@ -872,11 +972,21 @@ class EditorCore extends Component {
     this.setState({ svgGrouping: null }, () => {
       let temp = new window.Wick.SVGAsset({ filename: asset.filename, src: groupedSrc });
       this.project.createSVGInstanceFromAsset(temp, x, y, svg => {
-        if (svg instanceof window.Wick.Clip) {
-          // Unwrap the outer clip so each group sits on the stage as its own clip.
-          this.project.selection.clear();
-          this.project.selection.select(svg);
-          this.project.breakApartSelection();
+        // One parent clip; each SVG group becomes its own layer inside.
+        if (svg) {
+          try {
+            var base = (asset.filename || 'SVG').replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_$]/g, '_') || 'SVG';
+            if (svg.identifier !== undefined) svg.identifier = base;
+          } catch (eName) {}
+          if (!(svg instanceof window.Wick.Clip)) {
+            this.project.selection.clear();
+            this.project.selection.select(svg);
+            this.project.createClipFromSelection({ identifier: (asset.filename || 'SVG').replace(/\.[^.]+$/, '') || 'SVG', type: 'Clip' });
+            svg = this.project.selection.getSelectedObject && this.project.selection.getSelectedObject();
+          }
+          if (svg instanceof window.Wick.Clip) {
+            this._splitClipContentsToLayers(svg);
+          }
         }
         this.projectDidChange({ actionName: "Create SVG Instance From Asset"});
       });
@@ -1009,28 +1119,42 @@ class EditorCore extends Component {
         VideoImport.importVideoIntoProject({
             videoFile: videoFile,
             project: this.project,
-            onFinish: (clipAsset) => {
+            onFinish: (clipAsset, meta) => {
                 this.project.addAsset(clipAsset);
                 this.projectDidChange({ actionName: "Add Asset" });
-                this.updateToast(videoToastID, {type: 'success', text: 'Imported ' + videoFile.name});
-                if (options.create) {
-                  this.createImageFromAsset(clipAsset.uuid, options.location.x || 0, options.location.y || 0);
+                this.updateToast(videoToastID, {type: 'success', text: 'Imported ' + videoFile.name + ' as a clip'});
+
+                var frameCount = (meta && meta.frameCount) || clipAsset.videoFrameCount || 0;
+                if (frameCount) {
+                  try {
+                    clipAsset.videoFrameCount = frameCount;
+                    if (!this._videoFramesByClipAsset) this._videoFramesByClipAsset = {};
+                    this._videoFramesByClipAsset[clipAsset.uuid] = frameCount;
+                  } catch (eFC) {}
                 }
 
-                // Pull the audio track out as a sound asset
                 VideoImport.extractAudioFile(videoFile, (audioFile) => {
+                    var afterAudio = () => {
+                      if (options.create) {
+                        this.createImageFromAsset(clipAsset.uuid, options.location.x || 0, options.location.y || 0);
+                      }
+                    };
                     if (!audioFile) {
-                        this.toast('No audio could be read from ' + videoFile.name, 'info');
+                        this.toast('No audio in ' + videoFile.name + ' — frames imported as a Video layer.', 'info');
+                        afterAudio();
                         return;
                     }
                     this.project.importFile(audioFile, (soundAsset) => {
-                        if (!soundAsset) return;
-                        this.projectDidChange({ actionName: "Import Video Audio" });
-                        if (options.create) {
-                            this.addSoundToActiveFrame(soundAsset);
-                        } else {
-                            this.toast('Video audio added to your library. Drag it onto the timeline to play it.', 'info');
+                        if (soundAsset) {
+                          try {
+                            clipAsset.linkedSoundUUID = soundAsset.uuid;
+                            if (!this._videoSoundByClipAsset) this._videoSoundByClipAsset = {};
+                            this._videoSoundByClipAsset[clipAsset.uuid] = soundAsset.uuid;
+                          } catch (eLink) {}
+                          this.projectDidChange({ actionName: "Import Video Audio Into Clip" });
+                          this.toast('Video + audio on separate layers, synced.', 'success');
                         }
+                        afterAudio();
                     });
                 });
             },
@@ -1078,6 +1202,37 @@ class EditorCore extends Component {
   /**
    * Export the current project as a Wick File using the save as dialog.
    */
+
+  exportSelectedClipAsFile = (name) => {
+    try {
+      const sel = this.project.selection.getSelectedObject();
+      if (!sel || !(sel instanceof window.Wick.Clip)) {
+        this.toast('Select a clip on the canvas first, then export it.', 'warning');
+        return;
+      }
+      const base = (name && String(name).trim()) || sel.identifier || sel.name || 'clip';
+      window.Wick.WickObjectFile.toWickObjectFile(sel, 'blob', (blob) => {
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = base.replace(/[^A-Za-z0-9._-]+/g, '_') + '.wickobj';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+          this.toast('Exported clip: ' + a.download, 'success');
+        } catch (e) {
+          console.error(e);
+          this.toast('Could not download clip file.', 'error');
+        }
+      });
+    } catch (err) {
+      console.error(err);
+      this.toast('Clip export failed.', 'error');
+    }
+  }
+
   exportProjectAsWickFile = () => {
     this.showWaitOverlay();
 

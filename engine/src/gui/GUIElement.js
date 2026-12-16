@@ -280,6 +280,75 @@ Wick.GUIElement.TWEEN_STROKE_COLOR = '#222244';
 Wick.GUIElement.TWEEN_ARROW_STROKE_WIDTH = 2;
 Wick.GUIElement.TWEEN_ARROW_STROKE_COLOR = '#8E8E8E';
 
+// --- Didy timeline style ---
+Wick.GUIElement.getTimelineStyle = function () {
+    try {
+        var s = localStorage.getItem('didy-timeline-style');
+        if (s === 'classic' || s === 'modern') return s;
+    } catch (e) {}
+    return 'modern';
+};
+Wick.GUIElement.MODERN_LAYER_ACTIVE = '#6b3fa0';
+Wick.GUIElement.MODERN_LAYER_INACTIVE = '#3a2d4a';
+Wick.GUIElement.MODERN_LAYER_FONT = '#f5f0e6';
+Wick.GUIElement.MODERN_FRAME_FILL = '#2b2b30';
+Wick.GUIElement.MODERN_FRAME_EMPTY_FILL = 'rgba(40,40,46,0.9)';
+Wick.GUIElement.MODERN_FRAME_SELECTED = '#b26bff';
+Wick.GUIElement.MODERN_FRAME_BORDER = 'rgba(255,255,255,0.18)';
+Wick.GUIElement.MODERN_TWEEN_FILL = '#b26bff';
+Wick.GUIElement.MODERN_TWEEN_HOVER = '#d4a0ff';
+Wick.GUIElement.MODERN_CONTENT_DOT = '#b26bff';
+
+// Property tracks (modern timeline)
+Wick.GUIElement.PROP_TRACK_NAMES = ['Position', 'Rotation', 'Scale', 'Opacity'];
+Wick.GUIElement.arePropTracksHidden = function () {
+    try { return localStorage.getItem('didy-hide-prop-tracks') === 'true'; } catch (e) { return false; }
+};
+Wick.GUIElement.setPropTracksHidden = function (hidden) {
+    try { localStorage.setItem('didy-hide-prop-tracks', hidden ? 'true' : 'false'); } catch (e) {}
+};
+// Empty list while hidden, so every row/height calculation collapses by itself.
+Object.defineProperty(Wick.GUIElement, 'PROP_TRACKS', {
+    get: function () { return Wick.GUIElement.arePropTracksHidden() ? [] : Wick.GUIElement.PROP_TRACK_NAMES; },
+    configurable: true
+});
+
+// Each layer gets its own color (stays the same while the layer keeps its position).
+Wick.GUIElement.getLayerColor = function (index, active) {
+    var hue = Math.round((index * 137.508) % 360);
+    return 'hsl(' + hue + ', ' + (active ? 52 : 34) + '%, ' + (active ? 40 : 28) + '%)';
+};
+Wick.GUIElement.PROP_ROW_HEIGHT = 16;
+Wick.GUIElement.getLayerHeight = function (layer) {
+    var h = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT;
+    try {
+        if (typeof Wick.GUIElement.getTimelineStyle === 'function'
+            && Wick.GUIElement.getTimelineStyle() === 'modern'
+            && layer && layer.isActive) {
+            h += Wick.GUIElement.PROP_TRACKS.length * Wick.GUIElement.PROP_ROW_HEIGHT;
+        }
+    } catch (e) {}
+    return h;
+};
+Wick.GUIElement.getLayerY = function (layers, index) {
+    var y = 0;
+    for (var i = 0; i < index && layers && i < layers.length; i++) {
+        y += Wick.GUIElement.getLayerHeight(layers[i]);
+    }
+    return y;
+};
+Wick.GUIElement.layerIndexAtY = function (layers, y) {
+    if (!layers || !layers.length) return 0;
+    var acc = 0;
+    for (var i = 0; i < layers.length; i++) {
+        acc += Wick.GUIElement.getLayerHeight(layers[i]);
+        if (y < acc) return i;
+    }
+    return layers.length - 1;
+};
+
+
+
 Wick.GUIElement.FRAME_GHOST_COLOR = Wick.GUIElement.SELECTED_ITEM_BORDER_COLOR;
 Wick.GUIElement.FRAME_GHOST_NOT_ALLOWED_COLOR = '#ff0000';
 Wick.GUIElement.FRAME_GHOST_OPACITY = .45;

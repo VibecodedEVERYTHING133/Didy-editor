@@ -56,7 +56,44 @@ Wick.Tween = class extends Wick.Base {
         this._easingBezier = args.easingBezier || [0.42, 0.0, 0.58, 1.0];
 
         this._originalLayerIndex = -1;
+        this._keyedProps = args.keyedProps || {
+            x: true, y: true, scaleX: true, scaleY: true,
+            rotation: true, shear: true, opacity: true
+        };
     }
+
+    get keyedProps () {
+        return this._keyedProps || {
+            x: true, y: true, scaleX: true, scaleY: true,
+            rotation: true, shear: true, opacity: true
+        };
+    }
+
+    set keyedProps (v) {
+        this._keyedProps = v || this.keyedProps;
+    }
+
+    keysProperty (propName) {
+        var k = this.keyedProps;
+        if (!k) return true;
+        return k[propName] !== false;
+    }
+
+    static PROP_GROUPS () {
+        return {
+            Position: ['x', 'y'],
+            Rotation: ['rotation'],
+            Scale: ['scaleX', 'scaleY'],
+            Opacity: ['opacity']
+        };
+    }
+
+    static groupKeysProperty (tween, groupName) {
+        if (!tween) return false;
+        var props = (Wick.Tween.PROP_GROUPS()[groupName]) || [];
+        return props.some(function (p) { return tween.keysProperty(p); });
+    }
+
 
     static interpolate (tweenA, tweenB, playheadPosition) {
         var interpTween = new Wick.Tween();
@@ -91,6 +128,7 @@ Wick.Tween = class extends Wick.Base {
         data.fullRotations = this.fullRotations;
         data.easingType = this.easingType;
         data.easingBezier = this.easingBezier;
+        data.keyedProps = this.keyedProps;
 
         data.originalLayerIndex = this.layerIndex !== -1 ? this.layerIndex : this._originalLayerIndex;
 
@@ -105,6 +143,10 @@ Wick.Tween = class extends Wick.Base {
         this.fullRotations = data.fullRotations;
         this.easingType = data.easingType;
         this._easingBezier = data.easingBezier || [0.42, 0.0, 0.58, 1.0];
+        this._keyedProps = data.keyedProps || {
+            x: true, y: true, scaleX: true, scaleY: true,
+            rotation: true, shear: true, opacity: true
+        };
 
         this._originalLayerIndex = data.originalLayerIndex;
     }

@@ -76,7 +76,7 @@ class Editor extends EditorCore {
     this.state = {
       project: null,
       previewPlaying: false,
-      activeModalName: window.localStorage.skipWelcomeMessage ? null : "WelcomeMessage",
+      activeModalName: window.localStorage.skipWelcomeMessage_didy_v2 ? null : "WelcomeMessage",
       activeModalQueue: [],
       codeEditorOpen: false,
       scriptToEdit: "default",
@@ -204,7 +204,7 @@ class Editor extends EditorCore {
   }
 
   UNSAFE_componentWillMount = () => {
-    document.title =  `Wick Editor ${this.editorVersion}`;
+    document.title =  `Didy Editor ${this.editorVersion}`;
     // Initialize "live" engine state
     this.project = new window.Wick.Project();
     this.attachErrorHandlers();

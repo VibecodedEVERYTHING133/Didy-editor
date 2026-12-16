@@ -76,6 +76,17 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
                     }));
                 }
             });
+
+            this.propRowsButton = new Wick.GUIElement.ActionButton(this.model, {
+                tooltip: 'Show/hide Position, Rotation, Scale, Opacity rows',
+                icon: 'prop_rows',
+                height: 8,
+                width: 16,
+                clickFn: () => {
+                    Wick.GUIElement.setPropTracksHidden(!Wick.GUIElement.arePropTracksHidden());
+                    this.projectWasModified();
+                }
+            });
         }
     };
 
@@ -112,6 +123,13 @@ Wick.GUIElement.ActionButtonsContainer = class extends Wick.GUIElement {
             ctx.save();
             ctx.translate(54, this.canvas.height - Wick.GUIElement.NUMBER_LINE_HEIGHT - 4);
                 this.gridSizeButton.draw(true);
+            ctx.restore();
+
+            // Show/hide property rows button
+            ctx.save();
+            ctx.translate(90, this.canvas.height - Wick.GUIElement.NUMBER_LINE_HEIGHT - 4);
+                this.propRowsButton.toggled = !Wick.GUIElement.arePropTracksHidden();
+                this.propRowsButton.draw(true);
             ctx.restore();
         }
 

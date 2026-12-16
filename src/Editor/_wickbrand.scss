@@ -236,6 +236,7 @@ a:hover {
 }
 
 .modal-overlay {
+  z-index: 10000; /* above the panel splitters (they used to cut through dialogs) */
   position: fixed;
   top: 0;
   left: 0;

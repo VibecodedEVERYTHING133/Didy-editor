@@ -74,7 +74,9 @@ class VideoImport {
         return;
       }
 
-      var fps = Math.min(FPS, MAX_FRAMES / duration);
+      var projectFps = (project && project.framerate) ? project.framerate : FPS;
+      var fps = Math.min(projectFps, MAX_FRAMES / duration);
+      if (fps < 1) fps = 1;
       var total = Math.max(1, Math.floor(duration * fps));
       var scale = Math.min(1, MAX_WIDTH / video.videoWidth);
       var canvas = document.createElement('canvas');
@@ -99,7 +101,8 @@ class VideoImport {
           window.Wick.GIFAsset.fromImages(imageAssets, project, clipAsset => {
             clipAsset.name = videoFile.name;
             clipAsset.filename = videoFile.name;
-            onFinish(clipAsset);
+            try { clipAsset.videoFrameCount = total; } catch (e) {}
+            onFinish(clipAsset, { frameCount: total, fps: fps, duration: duration });
           });
         });
       };

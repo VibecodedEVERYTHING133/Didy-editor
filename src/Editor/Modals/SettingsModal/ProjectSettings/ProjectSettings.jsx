@@ -41,6 +41,11 @@ class ProjectSettings extends Component {
     this.presets = [
       {
         name: "Default",
+        width: 1920,
+        height: 1080
+      },
+      {
+        name: "Original",
         width: 720,
         height: 480
       },
@@ -53,11 +58,6 @@ class ProjectSettings extends Component {
         name: "720p",
         width: 1280,
         height: 720
-      },
-      {
-        name: "1080p",
-        width: 1920,
-        height: 1080
       },
       {
         name: "Vertical",

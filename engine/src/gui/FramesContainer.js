@@ -34,7 +34,9 @@ Wick.GUIElement.FramesContainer = class extends Wick.GUIElement {
         super.draw();
 
         this.addFrameCol = Math.floor(this.localMouse.x / this.gridCellWidth);
-        this.addFrameRow = Math.floor(this.localMouse.y / this.gridCellHeight);
+        this.addFrameRow = (typeof Wick.GUIElement.layerIndexAtY === 'function')
+            ? Wick.GUIElement.layerIndexAtY(this.model.layers, this.localMouse.y)
+            : Math.floor(this.localMouse.y / this.gridCellHeight);
 
         var ctx = this.ctx;
 
@@ -52,18 +54,20 @@ Wick.GUIElement.FramesContainer = class extends Wick.GUIElement {
         var layers = this.model.layers;
         layers.forEach(layer => {
             var i = layer.index;
-
             ctx.save();
-            ctx.translate(0, i * this.gridCellHeight);
+            var y = (typeof Wick.GUIElement.getLayerY === 'function')
+                ? Wick.GUIElement.getLayerY(layers, i)
+                : (i * this.gridCellHeight);
+            ctx.translate(0, y);
                 if(layer.isActive) {
                     ctx.fillStyle = Wick.GUIElement.FRAMES_STRIP_ACTIVE_FILL_COLOR;
                 } else {
                     ctx.fillStyle = Wick.GUIElement.FRAMES_STRIP_INACTIVE_FILL_COLOR;
                 }
-
                 var width = this.canvas.width;
-                var height = Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT - 2;
-
+                var height = ((typeof Wick.GUIElement.getLayerHeight === 'function')
+                    ? Wick.GUIElement.getLayerHeight(layer)
+                    : Wick.GUIElement.GRID_DEFAULT_CELL_HEIGHT) - 2;
                 ctx.beginPath();
                 ctx.rect(this.project.scrollX, 0, width, height);
                 ctx.fill();
@@ -152,7 +156,7 @@ Wick.GUIElement.FramesContainer = class extends Wick.GUIElement {
         // Optimization: don't render frames that are outside the scroll area
         // This really speeds things up!!
         var frameStartX = (frame.start - 1) * this.gridCellWidth;
-        var frameStartY = frame.parentLayer.index * this.gridCellHeight;
+        var frameStartY = ((typeof Wick.GUIElement.getLayerY === 'function') ? Wick.GUIElement.getLayerY(this.model.layers, frame.parentLayer.index) : (frame.parentLayer.index * this.gridCellHeight));
         var frameEndX = frameStartX + frame.length * this.gridCellWidth;
         var frameEndY = frameStartY + this.gridCellHeight;
         var framesContainerWidth = this.canvas.width - Wick.GUIElement.LAYERS_CONTAINER_WIDTH;
